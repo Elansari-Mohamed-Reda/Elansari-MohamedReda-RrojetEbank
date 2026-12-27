@@ -1,0 +1,203 @@
+{
+    "generatedAt":  "2026-12-27T21:54:49Z",
+    "turns":  [
+                  {
+                      "chatId":  "sandbox-11111111",
+                      "text":  "/link LZEPUX52",
+                      "replies":  [
+                                      "✅ Linked! This Telegram chat is now connected to Lumen E-Bank client amina.client.\nSend APPLY to start a credit request."
+                                  ],
+                      "state":  "IDLE",
+                      "repliedAt":  "2026-12-27T21:54:43.773172298Z"
+                  },
+                  {
+                      "chatId":  "sandbox-11111111",
+                      "text":  "APPLY",
+                      "replies":  [
+                                      "Hi amina.client! Let\u0027s prepare your credit request.\nWhat amount would you like to finance? Enter an amount between MAD 1,000 and MAD 500,000 (for example 25000). Send CANCEL to stop."
+                                  ],
+                      "state":  "AWAITING_AMOUNT",
+                      "repliedAt":  "2026-12-27T21:54:43.842314266Z"
+                  },
+                  {
+                      "chatId":  "sandbox-11111111",
+                      "text":  "36000",
+                      "replies":  [
+                                      "Got it: MAD 36,000.00.\nOver how many months would you like to repay? Choose between 6 and 84 months (for example 24 months). Send CANCEL to stop."
+                                  ],
+                      "state":  "AWAITING_DURATION",
+                      "repliedAt":  "2026-12-27T21:54:43.913763015Z"
+                  },
+                  {
+                      "chatId":  "sandbox-11111111",
+                      "text":  "18",
+                      "replies":  [
+                                      "Here is your credit request summary:\n• Amount: MAD 36,000.00\n• Duration: 18 months\n• Indicative monthly payment: MAD 2,111.02 (6.9% APR)\n\nReply CONFIRM to submit this request to Lumen E-Bank, or CANCEL to discard it. Nothing is sent before you confirm."
+                                  ],
+                      "state":  "AWAITING_CONFIRMATION",
+                      "repliedAt":  "2026-12-27T21:54:43.982301671Z"
+                  },
+                  {
+                      "chatId":  "sandbox-11111111",
+                      "text":  "CONFIRM",
+                      "replies":  [
+                                      "✅ Credit request submitted.\nReference: LB-CR-QVZ7B5\nAmount: MAD 36,000.00 · Duration: 18 months\nStatus: PENDING · Channel: TELEGRAM\n\nTrack it here with /status LB-CR-QVZ7B5, or find it in your Lumen E-Bank space under My requests."
+                                  ],
+                      "state":  "IDLE",
+                      "repliedAt":  "2026-12-27T21:54:44.139846368Z"
+                  },
+                  {
+                      "chatId":  "sandbox-11111111",
+                      "text":  "/status LB-CR-QVZ7B5",
+                      "replies":  [
+                                      "Reference: LB-CR-QVZ7B5\nStatus: PENDING\nAmount: MAD 36,000.00 · Duration: 18 months\nDeposited: 2026-12-27 21:54:44.124555 UTC\nDecision: awaiting advisor review."
+                                  ],
+                      "state":  "IDLE",
+                      "repliedAt":  "2026-12-27T21:54:44.273711572Z"
+                  },
+                  {
+                      "chatId":  "sandbox-11111111",
+                      "text":  "/status LB-CR-QVZ7B5",
+                      "replies":  [
+                                      "Reference: LB-CR-QVZ7B5\nStatus: ACCEPTED\nAmount: MAD 36,000.00 · Duration: 18 months\nDeposited: 2026-12-27 21:54:44.124555 UTC\nDecision: ACCEPTED by nadia.advisor on 2026-12-27 21:54:44.508715 UTC\nReason: Verified income and clean repayment history; approved for 18 months."
+                                  ],
+                      "state":  "IDLE",
+                      "repliedAt":  "2026-12-27T21:54:44.797387582Z"
+                  },
+                  {
+                      "chatId":  "sandbox-notlinked",
+                      "text":  "APPLY",
+                      "replies":  [
+                                      "This Telegram chat is not linked yet. Open Lumen E-Bank -\u003e Telegram, generate a one-time code, then send /link CODE here (or use the Open Telegram button)."
+                                  ],
+                      "state":  "IDLE",
+                      "repliedAt":  "2026-12-27T21:54:45.916665693Z"
+                  },
+                  {
+                      "chatId":  "sandbox-notlinked",
+                      "text":  "/link ZZZZZZZZ",
+                      "replies":  [
+                                      "I couldn\u0027t link this chat: This link code is invalid. Generate a fresh code in your Lumen E-Bank space.\nGenerate a fresh code in Lumen E-Bank -\u003e Telegram and send /link CODE again."
+                                  ],
+                      "state":  "IDLE",
+                      "repliedAt":  "2026-12-27T21:54:45.996109313Z"
+                  },
+                  {
+                      "chatId":  "sandbox-22222222",
+                      "text":  "/link TRME95UU",
+                      "replies":  [
+                                      "✅ Linked! This Telegram chat is now connected to Lumen E-Bank client youssef.client.\nSend APPLY to start a credit request."
+                                  ],
+                      "state":  "IDLE",
+                      "repliedAt":  "2026-12-27T21:54:46.114586449Z"
+                  },
+                  {
+                      "chatId":  "sandbox-22222222",
+                      "text":  "APPLY",
+                      "replies":  [
+                                      "Hi youssef.client! Let\u0027s prepare your credit request.\nWhat amount would you like to finance? Enter an amount between MAD 1,000 and MAD 500,000 (for example 25000). Send CANCEL to stop."
+                                  ],
+                      "state":  "AWAITING_AMOUNT",
+                      "repliedAt":  "2026-12-27T21:54:46.195637811Z"
+                  },
+                  {
+                      "chatId":  "sandbox-22222222",
+                      "text":  "42000",
+                      "replies":  [
+                                      "Got it: MAD 42,000.00.\nOver how many months would you like to repay? Choose between 6 and 84 months (for example 24 months). Send CANCEL to stop."
+                                  ],
+                      "state":  "AWAITING_DURATION",
+                      "repliedAt":  "2026-12-27T21:54:46.261062696Z"
+                  },
+                  {
+                      "chatId":  "sandbox-22222222",
+                      "text":  "12",
+                      "replies":  [
+                                      "Here is your credit request summary:\n• Amount: MAD 42,000.00\n• Duration: 12 months\n• Indicative monthly payment: MAD 3,632.19 (6.9% APR)\n\nReply CONFIRM to submit this request to Lumen E-Bank, or CANCEL to discard it. Nothing is sent before you confirm."
+                                  ],
+                      "state":  "AWAITING_CONFIRMATION",
+                      "repliedAt":  "2026-12-27T21:54:46.328821655Z"
+                  },
+                  {
+                      "chatId":  "sandbox-22222222",
+                      "text":  "CANCEL",
+                      "replies":  [
+                                      "Conversation cancelled. No credit request was created."
+                                  ],
+                      "state":  "IDLE",
+                      "repliedAt":  "2026-12-27T21:54:46.400711495Z"
+                  },
+                  {
+                      "chatId":  "sandbox-22222222",
+                      "text":  "APPLY",
+                      "replies":  [
+                                      "Hi youssef.client! Let\u0027s prepare your credit request.\nWhat amount would you like to finance? Enter an amount between MAD 1,000 and MAD 500,000 (for example 25000). Send CANCEL to stop."
+                                  ],
+                      "state":  "AWAITING_AMOUNT",
+                      "repliedAt":  "2026-12-27T21:54:46.509146027Z"
+                  },
+                  {
+                      "chatId":  "sandbox-22222222",
+                      "text":  "55000",
+                      "replies":  [
+                                      "Got it: MAD 55,000.00.\nOver how many months would you like to repay? Choose between 6 and 84 months (for example 24 months). Send CANCEL to stop."
+                                  ],
+                      "state":  "AWAITING_DURATION",
+                      "repliedAt":  "2026-12-27T21:54:46.573514926Z"
+                  },
+                  {
+                      "chatId":  "sandbox-22222222",
+                      "text":  "24",
+                      "replies":  [
+                                      "Here is your credit request summary:\n• Amount: MAD 55,000.00\n• Duration: 24 months\n• Indicative monthly payment: MAD 2,460.00 (6.9% APR)\n\nReply CONFIRM to submit this request to Lumen E-Bank, or CANCEL to discard it. Nothing is sent before you confirm."
+                                  ],
+                      "state":  "AWAITING_CONFIRMATION",
+                      "repliedAt":  "2026-12-27T21:54:46.645824779Z"
+                  },
+                  {
+                      "chatId":  "sandbox-22222222",
+                      "text":  "CANCEL",
+                      "replies":  [
+                                      "Conversation cancelled. No credit request was created."
+                                  ],
+                      "state":  "IDLE",
+                      "repliedAt":  "2026-12-27T21:54:48.748500361Z"
+                  },
+                  {
+                      "chatId":  "sandbox-22222222",
+                      "text":  "APPLY",
+                      "replies":  [
+                                      "Hi youssef.client! Let\u0027s prepare your credit request.\nWhat amount would you like to finance? Enter an amount between MAD 1,000 and MAD 500,000 (for example 25000). Send CANCEL to stop."
+                                  ],
+                      "state":  "AWAITING_AMOUNT",
+                      "repliedAt":  "2026-12-27T21:54:49.107948372Z"
+                  },
+                  {
+                      "chatId":  "sandbox-22222222",
+                      "text":  "30000",
+                      "replies":  [
+                                      "Got it: MAD 30,000.00.\nOver how many months would you like to repay? Choose between 6 and 84 months (for example 24 months). Send CANCEL to stop."
+                                  ],
+                      "state":  "AWAITING_DURATION",
+                      "repliedAt":  "2026-12-27T21:54:49.168532973Z"
+                  },
+                  {
+                      "chatId":  "sandbox-22222222",
+                      "text":  "30",
+                      "replies":  [
+                                      "Here is your credit request summary:\n• Amount: MAD 30,000.00\n• Duration: 30 months\n• Indicative monthly payment: MAD 1,091.59 (6.9% APR)\n\nReply CONFIRM to submit this request to Lumen E-Bank, or CANCEL to discard it. Nothing is sent before you confirm."
+                                  ],
+                      "state":  "AWAITING_CONFIRMATION",
+                      "repliedAt":  "2026-12-27T21:54:49.228801189Z"
+                  },
+                  {
+                      "chatId":  "sandbox-22222222",
+                      "text":  "CONFIRM",
+                      "replies":  [
+                                      "✅ Credit request submitted.\nReference: LB-CR-A48MBW\nAmount: MAD 30,000.00 · Duration: 30 months\nStatus: PENDING · Channel: TELEGRAM\n\nTrack it here with /status LB-CR-A48MBW, or find it in your Lumen E-Bank space under My requests."
+                                  ],
+                      "state":  "IDLE",
+                      "repliedAt":  "2026-12-27T21:54:49.313704975Z"
+                  }
+              ]
+}

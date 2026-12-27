@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>com.lumenbank</groupId>
+    <artifactId>lumen-ebank-suite</artifactId>
+    <version>1.0.0</version>
+    <packaging>pom</packaging>
+    <name>Lumen E-Bank Suite</name>
+    <description>Event-driven credit request platform with OAuth2/OIDC, MCP and Kafka</description>
+
+    <modules>
+        <module>discovery-service</module>
+        <module>gateway-service</module>
+        <module>credit-service</module>
+        <module>notification-service</module>
+        <module>insight-service</module>
+        <module>telegram-mcp-bot</module>
+    </modules>
+</project>

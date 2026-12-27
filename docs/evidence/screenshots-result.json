@@ -1,0 +1,95 @@
+{
+  "startedAt": "2026-12-27T21:56:43.433Z",
+  "baseUrl": "http://localhost:4200",
+  "screenshots": [
+    {
+      "file": "docs/screenshots/01-login.png",
+      "bytes": 688368
+    },
+    {
+      "file": "docs/screenshots/02-client-overview.png",
+      "bytes": 646055
+    },
+    {
+      "file": "docs/screenshots/03-new-request-wizard.png",
+      "bytes": 433815
+    },
+    {
+      "file": "docs/screenshots/04-my-requests.png",
+      "bytes": 341956
+    },
+    {
+      "file": "docs/screenshots/05-request-detail.png",
+      "bytes": 442031
+    },
+    {
+      "file": "docs/screenshots/06-telegram-channel.png",
+      "bytes": 412427
+    },
+    {
+      "file": "docs/screenshots/06b-telegram-composer.png",
+      "bytes": 451181
+    },
+    {
+      "file": "docs/screenshots/07-notifications.png",
+      "bytes": 635193
+    },
+    {
+      "marker": "signed out Amina"
+    },
+    {
+      "file": "docs/screenshots/06c-telegram-awaiting-confirm.png",
+      "bytes": 426332
+    },
+    {
+      "marker": "signed out Youssef"
+    },
+    {
+      "file": "docs/screenshots/08-advisor-desk.png",
+      "bytes": 413870
+    },
+    {
+      "file": "docs/screenshots/09-decision-modal.png",
+      "bytes": 460402
+    },
+    {
+      "file": "docs/screenshots/10-timeline-drawer.png",
+      "bytes": 501252
+    },
+    {
+      "file": "docs/screenshots/11-event-ledger.png",
+      "bytes": 379650
+    },
+    {
+      "marker": "signed out Nadia"
+    }
+  ],
+  "consoleErrors": [],
+  "advisorKpis": {
+    "total": "9",
+    "pending": "3",
+    "accepted": "4",
+    "refused": "2",
+    "processed": "6",
+    "delay": "7.3s"
+  },
+  "stateAfter": {
+    "total": 9,
+    "pending": 3,
+    "accepted": 4,
+    "refused": 2,
+    "processed": 6,
+    "projection": {
+      "eventsProcessed": 15,
+      "requestsProjected": 9,
+      "duplicateEventsIgnored": 1,
+      "lastEventAt": "2026-12-27T21:56:11.859534Z",
+      "lastProcessedAt": "2026-12-27T21:56:22.444170Z",
+      "consumerGroup": "lumen-insight-projection",
+      "topic": "lumen.credit.events"
+    }
+  },
+  "finishedAt": "2026-12-27T21:57:12.486Z",
+  "ok": true,
+  "imagesWritten": 13
+}

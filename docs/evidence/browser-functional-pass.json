@@ -1,0 +1,30 @@
+{
+  "startedAt": "2026-12-27T21:55:01.379Z",
+  "finishedAt": "2026-12-27T21:55:14.190Z",
+  "baseUrl": "http://localhost:4200",
+  "checksPassed": 18,
+  "uiWebRef": "LB-CR-VKRDQB",
+  "uiTgRef": "LB-CR-E38V4D",
+  "consoleErrors": [],
+  "results": [
+    "[PASS] Unauthenticated visit to / is redirected to /login (auth guard)",
+    "[PASS] Amina authenticated through the Keycloak login page and landed on /app/overview",
+    "[PASS] Route guard: a CLIENT visiting /app/advisor is redirected back to /app/overview",
+    "[PASS] Wizard deposited WEB request LB-CR-VKRDQB (25,000 MAD / 24 months, PENDING) and showed the reference",
+    "[PASS] Request LB-CR-VKRDQB is listed in My requests and opens in the detail page (PENDING)",
+    "[PASS] Sandbox chat: summary shown, NO reference before CONFIRM, then CONFIRM returned LB-CR-E38V4D through MCP",
+    "[PASS] Telegram request LB-CR-E38V4D appears in Amina's Angular space beside her web requests",
+    "[PASS] Notifications page shows the ACCEPTED notification for LB-CR-QVZ7B5 with the advisor reason",
+    "[PASS] Sign out returns to /login",
+    "[PASS] Nadia authenticated through Keycloak and landed on /app/advisor",
+    "[PASS] Route guard: an ADVISOR visiting /app/overview is redirected back to /app/advisor",
+    "       advisor KPIs before the modal decision: {\"total\":8,\"pending\":5,\"accepted\":2,\"refused\":1,\"processed\":3,\"delay\":\"0.2s\"}",
+    "[PASS] Advisor desk shows total=8, pending=5, accepted=2, refused=1, processed=3, avg delay=0.2s",
+    "[PASS] Timeline drawer lists 2 projected events (Request deposited + Advisor decision recorded) with event IDs and the advisor reason",
+    "[PASS] Decision recorded from the modal: LB-CR-VKRDQB left the PENDING queue, KPIs accepted=3, pending=4",
+    "[PASS] Event ledger lists the new event of the wizard request and shows the replay / restart explainer cards",
+    "[PASS] Advisor signed out",
+    "[PASS] Notification for LB-CR-VKRDQB reached Amina's inbox with the reason typed in the advisor modal",
+    "[PASS] Final sign out completed; back on /login"
+  ]
+}

@@ -1,0 +1,28 @@
+{
+    "generatedAt":  "2026-12-27T21:56:36Z",
+    "checksPassed":  47,
+    "notificationOutageAcceptedRef":  "LB-CR-A48MBW",
+    "notificationOutageEventId":  "aa4b9d58-7003-402f-9dc9-f80f7f386c9c",
+    "notificationOutageReason":  "Payroll documents verified; approved for 30 months at the standard rate.",
+    "insightOutageRefusedRef":  "LB-CR-YH9WZZ",
+    "insightOutageRefusedEventId":  "6c1933ce-a394-467e-833e-23db120a50b0",
+    "insightOutageReason":  "Requested amount exceeds current repayment capacity under the 40% debt-to-income policy.",
+    "replayedEventId":  "2d5bfeb2-54ee-4062-b571-4c0017bc302f",
+    "replayedReference":  "LB-CR-QVZ7B5",
+    "replayedRecordFile":  "docs/evidence/replay-record.txt",
+    "duplicateEventsIgnoredAfter":  1,
+    "eventsProcessedAfterReplay":  15,
+    "finalDashboard":  {
+                           "total":  9,
+                           "pending":  3,
+                           "accepted":  4,
+                           "refused":  2,
+                           "processed":  6,
+                           "averageDecisionDelaySeconds":  7.3
+                       },
+    "finalProjection":  {
+                            "eventsProcessed":  15,
+                            "requestsProjected":  9,
+                            "duplicateEventsIgnored":  1
+                        }
+}

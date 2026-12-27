@@ -1,0 +1,120 @@
+
+==============================================================================
+Part 0 - Baseline before the resilience drill
+==============================================================================
+  [PASS] Loaded demo references from demo-refs.json (pending TG=LB-CR-A48MBW, decided TG=LB-CR-QVZ7B5)
+  [PASS] Target request LB-CR-A48MBW is PENDING on TELEGRAM for youssef.client
+    baseline projection: eventsProcessed=12 requestsProjected=8 duplicateEventsIgnored=0
+    baseline dashboard : total=8 pending=4 accepted=3 refused=1 processed=4
+  [PASS] notificationdb and the API agree: 1 notification(s) for Youssef before the drill
+
+==============================================================================
+Part A - notification-service stopped before a decision; restart catches up
+==============================================================================
+    stopping lumen-notification-service ...
+    docker compose stop notification-service -> Container lumen-notification-service Stopping
+    docker compose stop notification-service -> Container lumen-notification-service Stopped
+  [PASS] notification-service is stopped (container not running)
+  [PASS] Client notifications endpoint is unavailable while the consumer is stopped (HTTP 500)
+  [PASS] Advisor ACCEPTED LB-CR-A48MBW with a reason while notification-service is DOWN (credit-service and Kafka are unaffected)
+  [PASS] insight-service (still running, separate consumer group) already projects the decision: accepted=4, pending=3
+  [PASS] Event ledger shows the CREDIT_REQUEST_DECIDED event for LB-CR-A48MBW (eventId=aa4b9d58-7003-402f-9dc9-f80f7f386c9c)
+  [PASS] No notification row exists for LB-CR-A48MBW while the consumer is stopped (count=0)
+    starting lumen-notification-service ...
+    docker compose start notification-service -> Container lumen-postgres Waiting
+    docker compose start notification-service -> Container lumen-postgres Healthy
+    docker compose start notification-service -> Container lumen-postgres Waiting
+    docker compose start notification-service -> Container lumen-kafka Waiting
+    docker compose start notification-service -> Container lumen-discovery Waiting
+    docker compose start notification-service -> Container lumen-kafka Healthy
+    docker compose start notification-service -> Container lumen-postgres Healthy
+    docker compose start notification-service -> Container lumen-discovery Healthy
+    docker compose start notification-service -> Container lumen-notification-service Starting
+    docker compose start notification-service -> Container lumen-notification-service Started
+  [PASS] notification-service container is running again
+  [PASS] Missed notification created after restart: ACCEPTED with the advisor's reason
+  [PASS] Notification is keyed by the original decision eventId (aa4b9d58-7003-402f-9dc9-f80f7f386c9c)
+  [PASS] notificationdb holds exactly 1 row for LB-CR-A48MBW after catch-up
+  [PASS] Youssef's notification list contains exactly one entry for LB-CR-A48MBW
+  [PASS] Youssef's notification count grew by exactly 1 (1 -> 2)
+    notification-service logs since restart (2 matching log line(s)):
+      | 2026-12-27T21:55:37.868Z  INFO 1 --- [notification-service] [ntainer#0-0-C-1] c.l.n.messaging.CreditDecisionConsumer   : Consumed credit event key=LB-CR-A48MBW partition=1 offset=8
+      | 2026-12-27T21:55:38.164Z  INFO 1 --- [notification-service] [ntainer#0-0-C-1] c.l.n.service.NotificationIngestService  : Notification created eventId=aa4b9d58-7003-402f-9dc9-f80f7f386c9c reference=LB-CR-A48MBW clientId=22222222-2222-4222-82...
+  [PASS] notification-service logs since restart show Kafka consumption (2 line(s) captured above)
+
+==============================================================================
+Part B - insight-service stopped during new traffic; restart rebuilds the read model
+==============================================================================
+    before outage: eventsProcessed=13 requestsProjected=8 duplicateEventsIgnored=0 | dashboard total=8 pending=3 accepted=4 refused=1 processed=5
+    docker compose stop insight-service -> Container lumen-insight-service Stopping
+    docker compose stop insight-service -> Container lumen-insight-service Stopped
+  [PASS] insight-service is stopped (container not running)
+  [PASS] Advisor dashboard endpoint is unavailable while insight-service is stopped (HTTP 500)
+  [PASS] Amina deposited WEB request LB-CR-YH9WZZ (65,000 MAD / 36 months) while insight-service is DOWN
+  [PASS] Advisor REFUSED LB-CR-YH9WZZ with a reason while insight-service is DOWN
+  [PASS] notification-service (independent consumer group) still delivered Amina's REFUSED notification while insight-service is DOWN
+  [PASS] Refused notification carries the decision eventId (6c1933ce-a394-467e-833e-23db120a50b0)
+  [PASS] insightdb has not seen LB-CR-YH9WZZ yet while the consumer is stopped (processed_events rows=0)
+  [PASS] insightdb processed_events count is still 13 (2 new events are waiting in Kafka)
+    starting lumen-insight-service ...
+    docker compose start insight-service -> Container lumen-postgres Waiting
+    docker compose start insight-service -> Container lumen-postgres Healthy
+    docker compose start insight-service -> Container lumen-postgres Waiting
+    docker compose start insight-service -> Container lumen-kafka Waiting
+    docker compose start insight-service -> Container lumen-discovery Waiting
+    docker compose start insight-service -> Container lumen-discovery Healthy
+    docker compose start insight-service -> Container lumen-kafka Healthy
+    docker compose start insight-service -> Container lumen-postgres Healthy
+    docker compose start insight-service -> Container lumen-insight-service Starting
+    docker compose start insight-service -> Container lumen-insight-service Started
+  [PASS] insight-service container is running again
+  [PASS] Dashboard caught up after restart: total=9, refused=2, processed=6
+  [PASS] Other counters untouched: pending=3, accepted=4
+  [PASS] eventsProcessed grew by exactly 2 (13 -> 15)
+  [PASS] requestsProjected grew by exactly 1 (8 -> 9)
+  [PASS] No duplicates were counted during catch-up (duplicateEventsIgnored=0)
+  [PASS] Timeline for LB-CR-YH9WZZ shows both missed events after catch-up
+  [PASS] Timeline is consistent with the notification's eventId and REFUSED status
+    insight-service logs since restart (4 matching log line(s)):
+      | 2026-12-27T21:56:22.012Z  INFO 1 --- [insight-service] [ntainer#0-0-C-1] c.l.i.messaging.CreditEventConsumer      : Consumed credit event key=LB-CR-YH9WZZ partition=0 offset=2
+      | 2026-12-27T21:56:22.408Z  INFO 1 --- [insight-service] [ntainer#0-0-C-1] c.l.insight.service.ProjectionService    : Projection updated outcome=APPLIED_CREATED eventId=fb9ae591-657a-47ad-a3e8-857f2c017ae7 key=LB-CR-YH9WZZ reference=LB-CR-YH9...
+      | 2026-12-27T21:56:22.442Z  INFO 1 --- [insight-service] [ntainer#0-0-C-1] c.l.i.messaging.CreditEventConsumer      : Consumed credit event key=LB-CR-YH9WZZ partition=0 offset=3
+      | 2026-12-27T21:56:22.453Z  INFO 1 --- [insight-service] [ntainer#0-0-C-1] c.l.insight.service.ProjectionService    : Projection updated outcome=APPLIED_DECISION eventId=6c1933ce-a394-467e-833e-23db120a50b0 key=LB-CR-YH9WZZ reference=LB-CR-YH...
+  [PASS] insight-service logs since restart show Kafka catch-up (4 line(s) captured above)
+
+==============================================================================
+Part C - Replay the same decision event: no duplicate notification, no double counting
+==============================================================================
+  [PASS] notificationdb holds exactly 1 notification for decision eventId 2d5bfeb2-54ee-4062-b571-4c0017bc302f before the replay
+  [PASS] Found the original Kafka record for eventId 2d5bfeb2-54ee-4062-b571-4c0017bc302f in topic lumen.credit.events
+  [PASS] Record is keyed by the request reference (key=LB-CR-QVZ7B5)
+    replaying record (584 chars): LB-CR-QVZ7B5|{"eventId":"2d5bfeb2-54ee-4062-b571-4c0017bc302f","eventType":"CREDIT_REQUEST_DECIDED","reference":"LB-CR-QVZ7B5","occurredAt":"2026-12-27T21:54:44.508715376 ...
+  [PASS] kafka-console-producer replayed the record into lumen.credit.events with parse.key=true (key separator '|')
+    replay record saved to C:\Users\rahhilyasssir\Documents\ENSET\s5\tpyat\Projet_EBank_Suite_Version_Finale\scripts\..\docs\evidence\replay-record.txt
+  [PASS] insight-service detected the replay: duplicateEventsIgnored 0 -> 1
+  [PASS] Processed event count is unchanged (15); the replay was not counted twice
+  [PASS] Projected request count is unchanged (9)
+  [PASS] Dashboard metrics unchanged after replay (total=9, pending=3, accepted=4, refused=2, processed=6)
+  [PASS] Average decision delay unchanged: 7.3 s
+  [PASS] notificationdb still holds exactly 1 notification for the replayed eventId (count=1)
+  [PASS] Amina's notification list contains exactly one entry for the replayed eventId
+  [PASS] Amina still sees exactly one notification for LB-CR-QVZ7B5
+  [PASS] Timeline for LB-CR-QVZ7B5 still has 2 events; the replayed event appears once
+    notification-service duplicate log lines (1 matching log line(s)):
+      | 2026-12-27T21:56:32.796Z  INFO 1 --- [notification-service] [ntainer#0-0-C-1] c.l.n.service.NotificationIngestService  : Duplicate decision event ignored eventId=2d5bfeb2-54ee-4062-b571-4c0017bc302f reference=LB-CR-QVZ7B5
+    insight-service duplicate log lines (1 matching log line(s)):
+      | 2026-12-27T21:56:32.800Z  INFO 1 --- [insight-service] [ntainer#0-0-C-1] c.l.insight.service.ProjectionService    : Duplicate credit event ignored eventId=2d5bfeb2-54ee-4062-b571-4c0017bc302f reference=LB-CR-QVZ7B5 duplicatesTotal=1
+  [PASS] Both consumers logged the duplicate delivery as ignored (notification lines=1, insight lines=1)
+
+==============================================================================
+Summary
+==============================================================================
+ALL CHECKS PASSED - 47 assertions
+
+State after the drill
+  requests        : LB-CR-QVZ7B5 (TG, ACCEPTED earlier)
+  Part A decision : LB-CR-A48MBW  ACCEPTED by nadia.advisor while notification-service was down
+  Part B request  : LB-CR-YH9WZZ  REFUSED by nadia.advisor while insight-service was down
+  Part C replay   : decision eventId 2d5bfeb2-54ee-4062-b571-4c0017bc302f replayed once (duplicate ignored)
+  final dashboard : total=9 pending=3 accepted=4 refused=2 processed=6 avgDecisionDelaySeconds=7.3
+  final projection: eventsProcessed=15 requestsProjected=9 duplicateEventsIgnored=1

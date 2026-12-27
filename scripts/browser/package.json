@@ -1,0 +1,13 @@
+{
+  "name": "lumen-ebank-browser-checks",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Optional headless Chrome checks for the Lumen E-Bank Angular portal (uses the system Chrome via playwright-core)",
+  "scripts": {
+    "functional": "node ui-functional.js",
+    "screenshots": "node ui-screenshots.js"
+  },
+  "dependencies": {
+    "playwright-core": "^1.66.1"
+  }
+}

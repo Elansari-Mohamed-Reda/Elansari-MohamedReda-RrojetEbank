@@ -1,0 +1,164 @@
+{
+  "realm": "lumenbank",
+  "displayName": "Lumen E-Bank",
+  "enabled": true,
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": false,
+  "editUsernameAllowed": false,
+  "bruteForceProtected": true,
+  "rememberMe": false,
+  "verifyEmail": false,
+  "defaultDefaultClientScopes": [
+    "web-origins",
+    "acr",
+    "profile",
+    "email",
+    "roles",
+    "basic"
+  ],
+  "defaultOptionalClientScopes": [
+    "offline_access",
+    "microprofile-jwt"
+  ],
+  "roles": {
+    "realm": [
+      {
+        "name": "CLIENT",
+        "description": "Deposits credit requests and views only their own requests and notifications"
+      },
+      {
+        "name": "ADVISOR",
+        "description": "Reviews and decides credit requests and reads the Kafka-fed advisor dashboard"
+      },
+      {
+        "name": "MCP_BOT",
+        "description": "Service account used by the Telegram bot to call the credit MCP tools"
+      }
+    ]
+  },
+  "users": [
+    {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "username": "amina.client",
+      "enabled": true,
+      "email": "amina.client@lumenbank.test",
+      "emailVerified": true,
+      "firstName": "Amina",
+      "lastName": "El Idrissi",
+      "attributes": {
+        "customerSegment": ["CORE"]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Amina2026!",
+          "temporary": false
+        }
+      ],
+      "requiredActions": [],
+      "realmRoles": ["CLIENT"]
+    },
+    {
+      "id": "22222222-2222-4222-8222-222222222222",
+      "username": "youssef.client",
+      "enabled": true,
+      "email": "youssef.client@lumenbank.test",
+      "emailVerified": true,
+      "firstName": "Youssef",
+      "lastName": "Benali",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Youssef2026!",
+          "temporary": false
+        }
+      ],
+      "requiredActions": [],
+      "realmRoles": ["CLIENT"]
+    },
+    {
+      "id": "33333333-3333-4333-8333-333333333333",
+      "username": "nadia.advisor",
+      "enabled": true,
+      "email": "nadia.advisor@lumenbank.test",
+      "emailVerified": true,
+      "firstName": "Nadia",
+      "lastName": "Mansouri",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Nadia2026!",
+          "temporary": false
+        }
+      ],
+      "requiredActions": [],
+      "realmRoles": ["ADVISOR"]
+    },
+    {
+      "id": "44444444-4444-4444-8444-444444444444",
+      "username": "service-account-lumen-mcp-bot",
+      "enabled": true,
+      "serviceAccountClientId": "lumen-mcp-bot",
+      "requiredActions": [],
+      "realmRoles": ["MCP_BOT"]
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "lumen-web",
+      "name": "Lumen E-Bank Web (Angular)",
+      "enabled": true,
+      "publicClient": true,
+      "protocol": "openid-connect",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": false,
+      "fullScopeAllowed": true,
+      "redirectUris": [
+        "http://localhost:4200/*",
+        "http://localhost:4300/*"
+      ],
+      "webOrigins": [
+        "http://localhost:4200",
+        "http://localhost:4300"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:4200/*##http://localhost:4300/*"
+      }
+    },
+    {
+      "clientId": "lumen-mcp-bot",
+      "name": "Lumen MCP Bot (service account)",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "lumen-mcp-bot-secret-2026",
+      "protocol": "openid-connect",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "fullScopeAllowed": true,
+      "protocolMappers": [
+        {
+          "name": "realm-roles-in-access-token",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "claim.name": "realm_access.roles",
+            "jsonType.label": "String",
+            "multivalued": "true",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ]
+}
