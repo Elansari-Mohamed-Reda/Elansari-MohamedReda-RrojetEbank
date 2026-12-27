@@ -1,0 +1,165 @@
+<div class="page requests-page">
+  <div class="page-head">
+    <div class="page-head-copy">
+      <span class="eyebrow accent">Client space</span>
+      <h2>My requests</h2>
+      <p>
+        Every request tied to your verified identity, from both channels. Web deposits and Telegram confirmations land
+        in this single list.
+      </p>
+    </div>
+    <div class="page-actions">
+      <button type="button" class="btn btn-outline btn-sm" (click)="load(true)" [disabled]="refreshing() || loading()">
+        @if (refreshing()) {
+          <span class="spinner"></span>
+        } @else {
+          <app-icon name="refresh" [size]="15" />
+        }
+        Refresh
+      </button>
+      <a class="btn btn-primary" routerLink="/app/requests/new">
+        <app-icon name="plus" [size]="16" /> New request
+      </a>
+    </div>
+  </div>
+
+  @if (error()) {
+    <div class="banner error" role="alert">
+      <app-icon name="alert" [size]="18" />
+      <div>
+        <strong>Requests unavailable</strong>
+        <p>{{ error() }}</p>
+      </div>
+      <button type="button" class="btn btn-sm btn-outline" (click)="load(false)">Retry</button>
+    </div>
+  }
+
+  <section class="card list-card">
+    <div class="toolbar">
+      <div class="chip-row" role="tablist" aria-label="Filter by status">
+        @for (tab of statusTabs; track tab.id) {
+          <button
+            type="button"
+            class="filter-chip"
+            [class.active]="statusFilter() === tab.id"
+            role="tab"
+            [attr.aria-selected]="statusFilter() === tab.id"
+            (click)="setStatus(tab.id)"
+          >
+            {{ tab.label }}
+            <span class="filter-count">{{ counts()[tab.id] }}</span>
+          </button>
+        }
+      </div>
+
+      <div class="toolbar-right">
+        <div class="channel-toggle" role="group" aria-label="Filter by channel">
+          <button type="button" [class.active]="channelFilter() === 'ALL'" (click)="setChannel('ALL')">All</button>
+          <button type="button" [class.active]="channelFilter() === 'WEB'" (click)="setChannel('WEB')">
+            <app-icon name="grid" [size]="12" /> Web
+          </button>
+          <button type="button" [class.active]="channelFilter() === 'TELEGRAM'" (click)="setChannel('TELEGRAM')">
+            <app-icon name="telegram" [size]="12" /> Telegram
+          </button>
+        </div>
+        <label class="search-box">
+          <app-icon name="search" [size]="15" />
+          <input
+            type="search"
+            placeholder="Search reference…"
+            [value]="search()"
+            (input)="onSearch($event)"
+            aria-label="Search by reference"
+          />
+        </label>
+      </div>
+    </div>
+
+    @if (loading()) {
+      <div class="loading-row"><span class="spinner"></span> Loading your requests…</div>
+    } @else if (requests()?.length === 0) {
+      <div class="empty-state big-empty">
+        <span class="empty-icon"><app-icon name="receipt" [size]="24" /></span>
+        <strong>No requests yet</strong>
+        <p>
+          Deposit your first credit request on the Web in under a minute, or link your Telegram account and let the
+          assistant collect it for you.
+        </p>
+        <div class="empty-actions">
+          <a class="btn btn-primary btn-sm" routerLink="/app/requests/new">
+            <app-icon name="plus" [size]="15" /> New request
+          </a>
+          <a class="btn btn-outline btn-sm" routerLink="/app/telegram">
+            <app-icon name="telegram" [size]="15" /> Link Telegram
+          </a>
+        </div>
+      </div>
+    } @else if (filtered().length === 0) {
+      <div class="empty-state big-empty">
+        <span class="empty-icon"><app-icon name="filter" [size]="22" /></span>
+        <strong>No request matches these filters</strong>
+        <p>Try another status, channel or reference.</p>
+        <button type="button" class="btn btn-outline btn-sm" (click)="resetFilters()">Clear filters</button>
+      </div>
+    } @else {
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Reference</th>
+              <th>Amount</th>
+              <th>Channel</th>
+              <th>Deposited</th>
+              <th>Status</th>
+              <th>Advisor decision</th>
+              <th><span class="sr-only">Open</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (request of filtered(); track request.reference) {
+              <tr>
+                <td>
+                  <a class="ref-link" [routerLink]="['/app/requests', request.reference]">
+                    <span class="ref-code">{{ request.reference }}</span>
+                    <small>{{ monthlyFor(request) }} / month</small>
+                  </a>
+                </td>
+                <td>
+                  <strong class="amount-cell">{{ formatMad(request.amount) }}</strong>
+                  <small class="sub-cell">{{ request.durationMonths }} months</small>
+                </td>
+                <td><app-channel-badge [channel]="request.channel" /></td>
+                <td>
+                  <span class="cell-main">{{ formatDateTime(request.depositedAt) }}</span>
+                  <small class="sub-cell">{{ formatRelative(request.depositedAt) }}</small>
+                </td>
+                <td><app-status-pill [status]="request.status" /></td>
+                <td>
+                  @if (request.decidedAt) {
+                    <span class="cell-main">{{ request.decidedBy || 'Advisor' }}</span>
+                    <small class="sub-cell">
+                      {{ formatDelay(request.decisionDelaySeconds) }} after deposit
+                    </small>
+                  } @else {
+                    <span class="waiting-cell"><app-icon name="clock" [size]="13" /> Awaiting review</span>
+                  }
+                </td>
+                <td class="open-cell">
+                  <a class="row-open" [routerLink]="['/app/requests', request.reference]" aria-label="Open request {{ request.reference }}">
+                    <app-icon name="chevron-right" [size]="16" />
+                  </a>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <footer class="list-foot">
+        <span>Showing {{ filtered().length }} of {{ counts().ALL }} requests</span>
+        @if (hasActiveFilters()) {
+          <button type="button" class="link-btn" (click)="resetFilters()">Clear filters</button>
+        }
+      </footer>
+    }
+  </section>
+</div>

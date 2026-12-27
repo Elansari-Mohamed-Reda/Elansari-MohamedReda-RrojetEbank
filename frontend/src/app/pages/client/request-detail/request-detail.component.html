@@ -1,0 +1,276 @@
+<div class="page detail-page">
+  <div class="detail-nav">
+    <a class="back-link" routerLink="/app/requests"><app-icon name="arrow-left" [size]="15" /> All my requests</a>
+    <div class="page-actions">
+      <button type="button" class="btn btn-outline btn-sm" (click)="load(true)" [disabled]="refreshing() || loading()">
+        @if (refreshing()) {
+          <span class="spinner"></span>
+        } @else {
+          <app-icon name="refresh" [size]="14" />
+        }
+        Refresh status
+      </button>
+      <a class="btn btn-primary btn-sm" routerLink="/app/requests/new">
+        <app-icon name="plus" [size]="14" /> New request
+      </a>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <section class="card loading-card">
+      <div class="loading-row"><span class="spinner"></span> Loading request {{ reference() }}…</div>
+    </section>
+  } @else if (error()) {
+    <section class="card error-card">
+      <span class="error-icon"><app-icon name="lock" [size]="24" /></span>
+      <h2>Request not available</h2>
+      <p>{{ error() }}</p>
+      <div class="error-actions">
+        <a class="btn btn-primary btn-sm" routerLink="/app/requests">
+          <app-icon name="arrow-left" [size]="14" /> Back to my requests
+        </a>
+        <button type="button" class="btn btn-outline btn-sm" (click)="load(false)">Try again</button>
+      </div>
+    </section>
+  } @else if (request(); as r) {
+    <section class="detail-head">
+      <div class="detail-title">
+        <span class="eyebrow accent">Credit request</span>
+        <div class="ref-line">
+          <h2>{{ r.reference }}</h2>
+          <app-status-pill [status]="r.status" />
+          <app-channel-badge [channel]="r.channel" />
+        </div>
+        <p>
+          Deposited {{ formatDateTime(r.depositedAt) }} <span class="dot-sep">·</span>
+          {{ formatRelative(r.depositedAt) }}
+          @if (r.channel === 'TELEGRAM') {
+            <span class="dot-sep">·</span> confirmed with the Telegram assistant, bound to your E-Bank identity
+          } @else {
+            <span class="dot-sep">·</span> deposited on the Angular portal
+          }
+        </p>
+      </div>
+    </section>
+
+    <section class="decision-panel" [class]="'decision-panel status-' + r.status.toLowerCase()">
+      <div class="decision-icon">
+        @switch (r.status) {
+          @case ('ACCEPTED') {
+            <app-icon name="shield" [size]="25" />
+          }
+          @case ('REFUSED') {
+            <app-icon name="x" [size]="25" />
+          }
+          @default {
+            <app-icon name="clock" [size]="25" />
+          }
+        }
+      </div>
+      <div class="decision-copy">
+        @if (r.status === 'PENDING') {
+          <span class="eyebrow">Status · Pending review</span>
+          <h3>Your request is waiting for an advisor.</h3>
+          <p>
+            Nothing else is needed from you. An advisor will review the request and record an accept or refuse
+            decision with a reason. You will receive a notification in Lumen E-Bank as soon as it is decided.
+          </p>
+        } @else if (r.status === 'ACCEPTED') {
+          <span class="eyebrow">Decision · Accepted</span>
+          <h3>Good news — your credit request was accepted.</h3>
+          <p>
+            {{ r.decidedBy || 'An advisor' }} accepted your request on {{ formatDateTime(r.decidedAt) }}.
+            @if (r.decisionDelaySeconds !== null && r.decisionDelaySeconds !== undefined) {
+              Decision time: <strong>{{ formatDelay(r.decisionDelaySeconds) }}</strong> after deposit.
+            }
+          </p>
+        } @else {
+          <span class="eyebrow">Decision · Refused</span>
+          <h3>Your credit request was not accepted.</h3>
+          <p>
+            {{ r.decidedBy || 'An advisor' }} refused your request on {{ formatDateTime(r.decidedAt) }}.
+            @if (r.decisionDelaySeconds !== null && r.decisionDelaySeconds !== undefined) {
+              Decision time: <strong>{{ formatDelay(r.decisionDelaySeconds) }}</strong> after deposit.
+            }
+            The reason is recorded below and in your notification.
+          </p>
+        }
+
+        @if (r.decisionReason) {
+          <blockquote class="decision-reason">
+            <span class="eyebrow">Advisor reason</span>
+            <p>{{ r.decisionReason }}</p>
+          </blockquote>
+        }
+      </div>
+      @if (r.status !== 'PENDING') {
+        <a class="btn btn-outline btn-sm decision-action" routerLink="/app/notifications">
+          <app-icon name="bell" [size]="14" /> View notification
+        </a>
+      }
+    </section>
+
+    <div class="detail-grid">
+      <div class="detail-main">
+        <section class="card card-pad">
+          <div class="card-head">
+            <div>
+              <span class="eyebrow">Request terms</span>
+              <h3>What you asked for</h3>
+            </div>
+            <app-status-pill [status]="r.status" />
+          </div>
+
+          <div class="amount-hero">
+            <div>
+              <span class="eyebrow">Requested amount</span>
+              <strong>{{ formatMad(r.amount) }}</strong>
+            </div>
+            <div class="amount-side">
+              <span class="pill"><app-icon name="clock" [size]="12" /> {{ r.durationMonths }} months</span>
+              <span class="pill"><app-icon name="chart" [size]="12" /> {{ aprPercent }}% indicative APR</span>
+            </div>
+          </div>
+
+          <dl class="terms-grid">
+            <div class="kv">
+              <dt>Duration</dt>
+              <dd>{{ r.durationMonths }} months ({{ durationYears(r.durationMonths) }})</dd>
+            </div>
+            <div class="kv">
+              <dt>Indicative monthly payment</dt>
+              <dd>{{ formatMad(monthly(), { decimals: true }) }}</dd>
+            </div>
+            <div class="kv">
+              <dt>Indicative total repayable</dt>
+              <dd>{{ formatMad(totalRepayable(), { decimals: true }) }}</dd>
+            </div>
+            <div class="kv">
+              <dt>Indicative total cost</dt>
+              <dd>{{ formatMad(totalCost(), { decimals: true }) }}</dd>
+            </div>
+            <div class="kv">
+              <dt>Client</dt>
+              <dd>{{ r.clientUsername }}</dd>
+            </div>
+            <div class="kv">
+              <dt>Channel</dt>
+              <dd><app-channel-badge [channel]="r.channel" /></dd>
+            </div>
+          </dl>
+          <p class="terms-note">
+            Monthly payment and total cost are illustrative at {{ aprPercent }}% APR. The advisor decision recorded above
+            is final for this request.
+          </p>
+        </section>
+
+        <section class="card card-pad">
+          <div class="card-head">
+            <div>
+              <span class="eyebrow">Audit trail</span>
+              <h3>Recorded facts</h3>
+            </div>
+          </div>
+          <dl class="facts-grid">
+            <div class="kv">
+              <dt>Reference</dt>
+              <dd class="mono">{{ r.reference }}</dd>
+            </div>
+            <div class="kv">
+              <dt>Deposited at</dt>
+              <dd>{{ formatDateTime(r.depositedAt) }}</dd>
+            </div>
+            <div class="kv">
+              <dt>Decided at</dt>
+              <dd>{{ r.decidedAt ? formatDateTime(r.decidedAt) : 'Not decided yet' }}</dd>
+            </div>
+            <div class="kv">
+              <dt>Decided by</dt>
+              <dd>{{ r.decidedBy || '—' }}</dd>
+            </div>
+            <div class="kv">
+              <dt>Decision delay</dt>
+              <dd>{{ formatDelay(r.decisionDelaySeconds) }}</dd>
+            </div>
+            <div class="kv">
+              <dt>Client identity</dt>
+              <dd>Keycloak · {{ r.clientUsername }}</dd>
+            </div>
+          </dl>
+        </section>
+      </div>
+
+      <aside class="detail-aside">
+        <section class="card-dark journey-card">
+          <span class="eyebrow on-dark">Lifecycle</span>
+          <h3>From deposit to decision</h3>
+
+          <ol class="journey">
+            <li class="j-item done">
+              <span class="j-marker"><app-icon name="check" [size]="13" /></span>
+              <div>
+                <strong>Request deposited</strong>
+                <small>{{ formatDateTime(r.depositedAt) }}</small>
+                <p>Persisted with status PENDING and reference {{ r.reference }}.</p>
+              </div>
+            </li>
+            <li class="j-item" [class.done]="r.status !== 'PENDING'" [class.active]="r.status === 'PENDING'">
+              <span class="j-marker">
+                @if (r.status !== 'PENDING') {
+                  <app-icon name="check" [size]="13" />
+                } @else {
+                  <span class="j-pulse"></span>
+                }
+              </span>
+              <div>
+                <strong>Advisor review</strong>
+                <small>{{ r.status === 'PENDING' ? 'In progress' : formatDateTime(r.decidedAt) }}</small>
+                <p>
+                  @if (r.status === 'PENDING') {
+                    An advisor will accept or refuse this request with a written reason.
+                  } @else {
+                    {{ r.decidedBy }} recorded {{ r.status === 'ACCEPTED' ? 'an acceptance' : 'a refusal' }}.
+                  }
+                </p>
+              </div>
+            </li>
+            <li class="j-item" [class.done]="r.status !== 'PENDING'">
+              <span class="j-marker">
+                @if (r.status !== 'PENDING') {
+                  <app-icon name="check" [size]="13" />
+                } @else {
+                  <span class="j-dot-empty"></span>
+                }
+              </span>
+              <div>
+                <strong>Notification to you</strong>
+                <small>{{ r.status === 'PENDING' ? 'Waiting for decision' : 'Decision event delivered' }}</small>
+                <p>
+                  @if (r.status === 'PENDING') {
+                    The decision is published to Kafka after commit; one notification is stored for you.
+                  } @else {
+                    You can read the decision and reason in your notifications.
+                  }
+                </p>
+              </div>
+            </li>
+          </ol>
+
+          @if (r.status !== 'PENDING') {
+            <a class="btn btn-lime btn-sm btn-block journey-action" routerLink="/app/notifications">
+              <app-icon name="bell" [size]="15" /> Open notifications
+            </a>
+          }
+        </section>
+
+        <section class="aside-hint">
+          <app-icon name="info" [size]="16" />
+          <p>
+            Only your Keycloak account can see this request. Another client receives a not-found response, and clients
+            cannot open the advisor desk or decide requests.
+          </p>
+        </section>
+      </aside>
+    </div>
+  }
+</div>

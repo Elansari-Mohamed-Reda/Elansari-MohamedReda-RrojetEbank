@@ -1,0 +1,596 @@
+<div class="page desk-page">
+  <div class="page-head">
+    <div class="page-head-copy">
+      <span class="eyebrow accent">Advisor workspace · Kafka-fed read model</span>
+      <h2>Advisor desk</h2>
+      <p>
+        Review requests submitted from the Angular portal and from Telegram, record an accept or refuse decision with a
+        written reason, and follow the live metrics projected from Kafka events.
+      </p>
+    </div>
+    <div class="page-actions">
+      <a class="btn btn-outline btn-sm" routerLink="/app/advisor/events">
+        <app-icon name="stream" [size]="14" /> Event ledger
+      </a>
+      <button type="button" class="btn btn-primary btn-sm" (click)="manualRefresh()" [disabled]="refreshing()">
+        @if (refreshing()) {
+          <span class="spinner on-dark"></span>
+        } @else {
+          <app-icon name="refresh" [size]="14" />
+        }
+        Refresh all
+      </button>
+    </div>
+  </div>
+
+  @if (dashboardError() || requestsError()) {
+    <div class="banner error" role="alert">
+      <app-icon name="alert" [size]="18" />
+      <div>
+        <strong>Some advisor data could not be refreshed</strong>
+        @if (requestsError()) {
+          <p>Queue: {{ requestsError() }}</p>
+        }
+        @if (dashboardError()) {
+          <p>Read model: {{ dashboardError() }}</p>
+        }
+      </div>
+      <button type="button" class="btn btn-sm btn-outline" (click)="manualRefresh()">Retry</button>
+    </div>
+  }
+
+  <!-- ————— Deposit-period filter ————— -->
+  <section class="period-bar card">
+    <div class="period-main">
+      <span class="eyebrow">Deposit period</span>
+      <div class="chip-row" role="group" aria-label="Filter metrics by deposit period">
+        @for (option of periodOptions; track option.id) {
+          <button
+            type="button"
+            class="filter-chip"
+            [class.active]="period() === option.id"
+            [attr.aria-pressed]="period() === option.id"
+            (click)="setPeriod(option.id)"
+          >
+            {{ option.label }}
+          </button>
+        }
+      </div>
+      <p class="period-caption">
+        <app-icon name="info" [size]="13" /> {{ periodCaption() }}
+      </p>
+    </div>
+
+    @if (period() === 'CUSTOM') {
+      <div class="custom-range">
+        <label class="range-field">
+          <span class="eyebrow">Deposited from</span>
+          <input
+            class="input range-input"
+            type="datetime-local"
+            [value]="customFrom()"
+            (input)="onCustomFrom($event)"
+            aria-label="Deposited from"
+          />
+        </label>
+        <label class="range-field">
+          <span class="eyebrow">Deposited to</span>
+          <input
+            class="input range-input"
+            type="datetime-local"
+            [value]="customTo()"
+            (input)="onCustomTo($event)"
+            aria-label="Deposited to"
+          />
+        </label>
+        <div class="range-actions">
+          <button type="button" class="btn btn-primary btn-sm" (click)="applyCustomRange()">
+            <app-icon name="filter" [size]="13" /> Apply range
+          </button>
+          <button type="button" class="btn btn-ghost btn-sm" (click)="clearCustomRange()">Clear</button>
+        </div>
+      </div>
+    }
+
+    @if (periodError()) {
+      <p class="range-error" role="alert"><app-icon name="alert" [size]="14" /> {{ periodError() }}</p>
+    }
+  </section>
+
+  <!-- ————— KPI band ————— -->
+  <section class="kpi-grid" aria-label="Credit request metrics">
+    <article class="kpi-card total">
+      <span class="kpi-icon"><app-icon name="receipt" [size]="17" /></span>
+      <span class="eyebrow">Total requests</span>
+      @if (dashboardLoading() && !dashboard()) {
+        <span class="kpi-value skeleton"></span>
+      } @else {
+        <strong class="kpi-value">{{ dashboard()?.total ?? 0 }}</strong>
+      }
+      <small>Web {{ webMetrics().total }} · Telegram {{ telegramMetrics().total }}</small>
+    </article>
+
+    <article class="kpi-card pending">
+      <span class="kpi-icon"><app-icon name="clock" [size]="17" /></span>
+      <span class="eyebrow">Pending</span>
+      @if (dashboardLoading() && !dashboard()) {
+        <span class="kpi-value skeleton"></span>
+      } @else {
+        <strong class="kpi-value">{{ dashboard()?.pending ?? 0 }}</strong>
+      }
+      <small>Waiting for an advisor decision</small>
+    </article>
+
+    <article class="kpi-card accepted">
+      <span class="kpi-icon"><app-icon name="shield" [size]="17" /></span>
+      <span class="eyebrow">Accepted</span>
+      @if (dashboardLoading() && !dashboard()) {
+        <span class="kpi-value skeleton"></span>
+      } @else {
+        <strong class="kpi-value">{{ dashboard()?.accepted ?? 0 }}</strong>
+      }
+      <small>Both channels combined</small>
+    </article>
+
+    <article class="kpi-card refused">
+      <span class="kpi-icon"><app-icon name="x" [size]="17" /></span>
+      <span class="eyebrow">Refused</span>
+      @if (dashboardLoading() && !dashboard()) {
+        <span class="kpi-value skeleton"></span>
+      } @else {
+        <strong class="kpi-value">{{ dashboard()?.refused ?? 0 }}</strong>
+      }
+      <small>Reasons are visible to clients</small>
+    </article>
+
+    <article class="kpi-card processed">
+      <span class="kpi-icon"><app-icon name="check" [size]="17" /></span>
+      <span class="eyebrow">Processed</span>
+      @if (dashboardLoading() && !dashboard()) {
+        <span class="kpi-value skeleton"></span>
+      } @else {
+        <strong class="kpi-value">{{ dashboard()?.processed ?? 0 }}</strong>
+      }
+      <small>Accepted + refused decisions</small>
+    </article>
+
+    <article class="kpi-card delay">
+      <span class="kpi-icon"><app-icon name="bolt" [size]="17" /></span>
+      <span class="eyebrow">Avg deposit → decision</span>
+      @if (dashboardLoading() && !dashboard()) {
+        <span class="kpi-value skeleton"></span>
+      } @else {
+        <strong class="kpi-value">{{ formatDelay(dashboard()?.averageDecisionDelaySeconds) }}</strong>
+      }
+      <small>Average over processed requests in period</small>
+    </article>
+  </section>
+
+  <div class="desk-grid">
+    <!-- ————— Queue ————— -->
+    <section class="card queue-card">
+      <div class="queue-head">
+        <div>
+          <span class="eyebrow">Operational queue</span>
+          <h3>Credit requests</h3>
+        </div>
+        <span class="queue-source"><app-icon name="lock" [size]="12" /> Source: credit service</span>
+      </div>
+
+      <div class="queue-toolbar">
+        <div class="chip-row" role="tablist" aria-label="Filter requests by processing state">
+          @for (tab of queueTabs; track tab.id) {
+            <button
+              type="button"
+              class="filter-chip"
+              [class.active]="queueFilter() === tab.id"
+              role="tab"
+              [attr.aria-selected]="queueFilter() === tab.id"
+              (click)="setQueueFilter(tab.id)"
+            >
+              {{ tab.label }}
+              <span class="filter-count">{{ queueCounts()[tab.id] }}</span>
+            </button>
+          }
+        </div>
+        <div class="chip-row channel-filter" role="group" aria-label="Filter requests by channel">
+          <button
+            type="button"
+            class="channel-chip"
+            [class.active]="queueChannel() === 'ALL'"
+            (click)="setQueueChannel('ALL')"
+          >
+            All channels
+          </button>
+          <button
+            type="button"
+            class="channel-chip"
+            [class.active]="queueChannel() === 'WEB'"
+            (click)="setQueueChannel('WEB')"
+          >
+            <app-icon name="grid" [size]="12" /> Web
+          </button>
+          <button
+            type="button"
+            class="channel-chip telegram"
+            [class.active]="queueChannel() === 'TELEGRAM'"
+            (click)="setQueueChannel('TELEGRAM')"
+          >
+            <app-icon name="telegram" [size]="12" /> Telegram
+          </button>
+        </div>
+      </div>
+
+      @if (requestsLoading() && !requests()) {
+        <div class="skeleton-rows">
+          @for (row of [1, 2, 3, 4]; track row) {
+            <div class="skeleton-row">
+              <span class="skeleton sk-ref"></span>
+              <span class="skeleton sk-line"></span>
+              <span class="skeleton sk-short"></span>
+              <span class="skeleton sk-btn"></span>
+            </div>
+          }
+        </div>
+      } @else if (requests()?.length === 0) {
+        <div class="empty-state queue-empty">
+          <span class="empty-icon"><app-icon name="inbox" [size]="22" /></span>
+          <strong>No credit requests yet</strong>
+          <p>
+            Requests submitted by clients on the Angular portal or confirmed through Telegram will appear here
+            immediately.
+          </p>
+        </div>
+      } @else if (queueList().length === 0) {
+        <div class="empty-state queue-empty">
+          <span class="empty-icon"><app-icon name="check" [size]="22" /></span>
+          <strong>Nothing matches this view</strong>
+          <p>
+            @if (queueFilter() === 'PENDING') {
+              There are no pending requests for this channel filter. Switch to All requests or Processed to review
+              earlier decisions.
+            } @else {
+              Try another tab or clear the channel filter.
+            }
+          </p>
+          <button type="button" class="btn btn-outline btn-sm" (click)="setQueueFilter('ALL'); setQueueChannel('ALL')">
+            Show all requests
+          </button>
+        </div>
+      } @else {
+        <ul class="queue-list">
+          @for (request of queueList(); track request.reference) {
+            <li
+              class="queue-row"
+              [class.pending]="request.status === 'PENDING'"
+              [class.accepted]="request.status === 'ACCEPTED'"
+              [class.refused]="request.status === 'REFUSED'"
+            >
+              <div class="qr-main">
+                <div class="qr-top">
+                  <span class="ref-code">{{ request.reference }}</span>
+                  <app-status-pill [status]="request.status" />
+                  <app-channel-badge [channel]="request.channel" />
+                </div>
+                <div class="qr-facts">
+                  <span class="qr-client"><app-icon name="user" [size]="12" /> {{ request.clientUsername }}</span>
+                  <span><app-icon name="clock" [size]="12" /> {{ formatRelative(request.depositedAt) }}</span>
+                  <span class="qr-date" [title]="formatDateTime(request.depositedAt)">{{ formatDateTime(request.depositedAt) }}</span>
+                </div>
+                @if (request.status !== 'PENDING' && request.decisionReason) {
+                  <p class="qr-reason">
+                    <strong>{{ request.decidedBy || 'Advisor' }}</strong> · {{ request.decisionReason }}
+                  </p>
+                }
+              </div>
+
+              <div class="qr-terms">
+                <div>
+                  <span class="eyebrow">Amount</span>
+                  <strong>{{ formatMad(request.amount) }}</strong>
+                </div>
+                <div>
+                  <span class="eyebrow">Duration</span>
+                  <strong>{{ request.durationMonths }} mo</strong>
+                </div>
+                <div>
+                  <span class="eyebrow">Monthly</span>
+                  <strong>{{ monthlyFor(request) }}</strong>
+                </div>
+                <div>
+                  <span class="eyebrow">{{ request.status === 'PENDING' ? 'Waiting' : 'Decision delay' }}</span>
+                  <strong>{{ request.status === 'PENDING' ? '—' : formatDelay(request.decisionDelaySeconds) }}</strong>
+                </div>
+              </div>
+
+              <div class="qr-actions">
+                @if (request.status === 'PENDING') {
+                  <button type="button" class="btn btn-primary btn-sm" (click)="openDecision(request)">
+                    <app-icon name="shield" [size]="14" /> Review &amp; decide
+                  </button>
+                } @else {
+                  <span class="decided-mark">
+                    <strong>{{ request.status === 'ACCEPTED' ? 'Accepted' : 'Refused' }}</strong>
+                    <small>{{ formatDateTime(request.decidedAt) }}</small>
+                  </span>
+                }
+                <button
+                  type="button"
+                  class="btn btn-ghost btn-sm timeline-btn"
+                  (click)="openTimeline(request.reference)"
+                  title="Open the Kafka event timeline for this request"
+                >
+                  <app-icon name="stream" [size]="14" /> Timeline
+                </button>
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    <!-- ————— Right column: read model + channel mix ————— -->
+    <aside class="desk-aside">
+      <section class="card-dark projection-card">
+        <div class="proj-head">
+          <div>
+            <span class="eyebrow on-dark">Extension · Kafka read view</span>
+            <h3>Projection diagnostics</h3>
+          </div>
+          <span class="pill dark live-pill"><span class="live-dot"></span> Live</span>
+        </div>
+
+        <div class="proj-stats">
+          <div>
+            <span class="eyebrow on-dark">Events processed</span>
+            <strong>{{ projection()?.eventsProcessed ?? 0 }}</strong>
+          </div>
+          <div>
+            <span class="eyebrow on-dark">Requests projected</span>
+            <strong>{{ projection()?.requestsProjected ?? 0 }}</strong>
+          </div>
+          <div class="dup" [class.has-dups]="(projection()?.duplicateEventsIgnored ?? 0) > 0">
+            <span class="eyebrow on-dark">Duplicates ignored</span>
+            <strong>{{ projection()?.duplicateEventsIgnored ?? 0 }}</strong>
+          </div>
+        </div>
+
+        <dl class="proj-meta">
+          <div>
+            <dt>Consumer group</dt>
+            <dd class="mono">{{ projection()?.consumerGroup || '—' }}</dd>
+          </div>
+          <div>
+            <dt>Topic</dt>
+            <dd class="mono">{{ projection()?.topic || 'lumen.credit.events' }}</dd>
+          </div>
+          <div>
+            <dt>Last event</dt>
+            <dd>{{ projection()?.lastEventAt ? formatDateTime(projection()?.lastEventAt) : '—' }}</dd>
+          </div>
+          <div>
+            <dt>Last processed</dt>
+            <dd>{{ projection()?.lastProcessedAt ? formatDateTime(projection()?.lastProcessedAt) : '—' }}</dd>
+          </div>
+          <div>
+            <dt>Dashboard refreshed</dt>
+            <dd>{{ dashboardUpdatedAt() ? formatRelative(dashboardUpdatedAt()) : '—' }}</dd>
+          </div>
+        </dl>
+
+        <p class="proj-note">
+          Metrics are aggregated from events consumed by the insight service and refreshed every 5 seconds. Restarting
+          the service or replaying an event does not double-count the projection.
+        </p>
+
+        <a class="btn btn-lime btn-sm btn-block proj-link" routerLink="/app/advisor/events">
+          <app-icon name="stream" [size]="14" /> Open event ledger
+        </a>
+      </section>
+
+      <section class="card card-pad channel-card">
+        <div class="card-head">
+          <div>
+            <span class="eyebrow">Channel parity</span>
+            <h3>Where requests come from</h3>
+          </div>
+        </div>
+
+        <div class="channel-block">
+          <div class="channel-row">
+            <span class="ch-name"><app-icon name="grid" [size]="14" /> Web portal</span>
+            <strong>{{ webMetrics().total }} <small>({{ webShare() }}%)</small></strong>
+          </div>
+          <div class="share-bar"><span [style.width.%]="webShare()"></span></div>
+          <div class="ch-stats">
+            <span class="ok">{{ webMetrics().accepted }} accepted</span>
+            <span class="no">{{ webMetrics().refused }} refused</span>
+            <span class="wait">{{ webMetrics().pending }} pending</span>
+          </div>
+        </div>
+
+        <div class="channel-block telegram">
+          <div class="channel-row">
+            <span class="ch-name"><app-icon name="telegram" [size]="14" /> Telegram + MCP</span>
+            <strong>{{ telegramMetrics().total }} <small>({{ telegramShare() }}%)</small></strong>
+          </div>
+          <div class="share-bar tg"><span [style.width.%]="telegramShare()"></span></div>
+          <div class="ch-stats">
+            <span class="ok">{{ telegramMetrics().accepted }} accepted</span>
+            <span class="no">{{ telegramMetrics().refused }} refused</span>
+            <span class="wait">{{ telegramMetrics().pending }} pending</span>
+          </div>
+        </div>
+
+        <p class="parity-note">
+          <app-icon name="info" [size]="13" />
+          Both channels are stored as <code>CreditRequest</code> records and publish the same events, so they feed
+          identical metrics.
+        </p>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<!-- ————— Decision modal ————— -->
+@if (selected(); as request) {
+  <div class="modal-overlay" role="presentation" (click)="closeDecision()">
+    <section
+      class="modal decision-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="decision-modal-title"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="modal-head">
+        <div>
+          <span class="eyebrow accent">Advisor decision</span>
+          <h3 id="decision-modal-title">Process {{ request.reference }}</h3>
+        </div>
+        <button type="button" class="icon-btn plain" (click)="closeDecision()" aria-label="Close decision dialog" [disabled]="submitting()">
+          <app-icon name="x" [size]="18" />
+        </button>
+      </header>
+
+      <div class="modal-body">
+        <div class="dm-summary">
+          <div class="dm-client">
+            <span class="dm-avatar"><app-icon name="user" [size]="18" /></span>
+            <div>
+              <strong>{{ request.clientUsername }}</strong>
+              <small>
+                Deposited {{ formatDateTime(request.depositedAt) }} · {{ formatRelative(request.depositedAt) }}
+              </small>
+            </div>
+            <app-channel-badge [channel]="request.channel" />
+          </div>
+          <dl class="dm-facts">
+            <div>
+              <dt>Amount</dt>
+              <dd>{{ formatMad(request.amount) }}</dd>
+            </div>
+            <div>
+              <dt>Duration</dt>
+              <dd>{{ request.durationMonths }} months</dd>
+            </div>
+            <div>
+              <dt>Indicative monthly</dt>
+              <dd>{{ monthlyFor(request) }}</dd>
+            </div>
+          </dl>
+        </div>
+
+        @if (submitError()) {
+          <div class="banner error" role="alert">
+            <app-icon name="alert" [size]="17" />
+            <div>
+              <strong>Decision not recorded</strong>
+              <p>{{ submitError() }}</p>
+            </div>
+          </div>
+        }
+
+        <div class="field">
+          <span class="field-label">Decision <small>Required</small></span>
+          <div class="choice-grid" role="radiogroup" aria-label="Decision">
+            <button
+              type="button"
+              class="choice accept"
+              role="radio"
+              [attr.aria-checked]="decision() === 'ACCEPTED'"
+              [class.selected]="decision() === 'ACCEPTED'"
+              (click)="chooseDecision('ACCEPTED')"
+              [disabled]="submitting()"
+            >
+              <span class="choice-icon"><app-icon name="shield" [size]="18" /></span>
+              <span>
+                <strong>Accept request</strong>
+                <small>The client sees ACCEPTED and your reason.</small>
+              </span>
+              <span class="radio-dot"></span>
+            </button>
+            <button
+              type="button"
+              class="choice refuse"
+              role="radio"
+              [attr.aria-checked]="decision() === 'REFUSED'"
+              [class.selected]="decision() === 'REFUSED'"
+              (click)="chooseDecision('REFUSED')"
+              [disabled]="submitting()"
+            >
+              <span class="choice-icon"><app-icon name="x" [size]="18" /></span>
+              <span>
+                <strong>Refuse request</strong>
+                <small>The client sees REFUSED and your reason.</small>
+              </span>
+              <span class="radio-dot"></span>
+            </button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="decision-reason">
+            Reason for the client
+            <small class="reason-count" [class.over]="reason().length > 500">{{ reason().length }} / 500</small>
+          </label>
+          <textarea
+            id="decision-reason"
+            class="textarea"
+            [class.invalid]="formTouched() && reasonError()"
+            rows="4"
+            maxlength="500"
+            placeholder="Explain the decision in a few clear sentences. The client will read this in their notification."
+            [value]="reason()"
+            (input)="onReasonInput($event)"
+            [disabled]="submitting()"
+          ></textarea>
+          @if (formTouched() && reasonError()) {
+            <span class="field-error">{{ reasonError() }}</span>
+          } @else {
+            <span class="field-hint">Between 3 and 500 characters. The decision is final for this request.</span>
+          }
+
+          @if (reasonTemplates().length > 0) {
+            <div class="template-row">
+              <span class="eyebrow">Quick templates</span>
+              @for (template of reasonTemplates(); track template.label) {
+                <button
+                  type="button"
+                  class="template-chip"
+                  (click)="useTemplate(template.text)"
+                  [disabled]="submitting()"
+                >
+                  <app-icon name="spark" [size]="12" /> {{ template.label }}
+                </button>
+              }
+            </div>
+          }
+        </div>
+      </div>
+
+      <footer class="modal-foot">
+        <button type="button" class="btn btn-ghost" (click)="closeDecision()" [disabled]="submitting()">Cancel</button>
+        <button
+          type="button"
+          class="btn"
+          [class.btn-emerald]="decision() === 'ACCEPTED'"
+          [class.btn-danger-solid]="decision() === 'REFUSED'"
+          [class.btn-primary]="!decision()"
+          (click)="submitDecision()"
+          [disabled]="submitting()"
+        >
+          @if (submitting()) {
+            <span class="spinner on-dark"></span> Recording decision…
+          } @else {
+            <app-icon name="check" [size]="15" />
+            {{ decision() === 'REFUSED' ? 'Record refusal' : decision() === 'ACCEPTED' ? 'Record acceptance' : 'Record decision' }}
+          }
+        </button>
+      </footer>
+    </section>
+  </div>
+}
+
+@if (timelineReference(); as reference) {
+  <app-timeline-drawer [reference]="reference" (closed)="closeTimeline()" />
+}

@@ -1,0 +1,367 @@
+<div class="page new-request">
+  <div class="page-head">
+    <div class="page-head-copy">
+      <span class="eyebrow accent">Web channel · Angular portal</span>
+      <h2>New credit request</h2>
+      <p>
+        Three short steps. Your request is bound to your verified Keycloak identity and receives a reference the
+        moment you confirm.
+      </p>
+    </div>
+    <a class="btn btn-outline btn-sm" routerLink="/app/requests">
+      <app-icon name="arrow-left" [size]="15" /> Back to my requests
+    </a>
+  </div>
+
+  <ol class="stepper" aria-label="Request steps">
+    @for (item of steps; track item.id) {
+      <li class="step-item" [class]="'step-item ' + stepState(item.id)">
+        <button type="button" class="step-btn" (click)="jumpTo(item.id)" [disabled]="step() === 4">
+          <span class="step-num">
+            @if (stepState(item.id) === 'done') {
+              <app-icon name="check" [size]="14" />
+            } @else {
+              {{ item.id }}
+            }
+          </span>
+          <span class="step-text">
+            <strong>{{ item.label }}</strong>
+            <small>{{ item.hint }}</small>
+          </span>
+        </button>
+      </li>
+    }
+  </ol>
+
+  @if (step() === 4 && created(); as request) {
+    <section class="success-card card">
+      <div class="success-confetti" aria-hidden="true"></div>
+      <span class="success-mark"><app-icon name="check" [size]="30" /></span>
+      <span class="eyebrow accent">Request deposited</span>
+      <h2>Your credit request is in review.</h2>
+      <p class="success-lead">
+        Keep this reference. You can follow the status here, on Telegram with <code>/status {{ request.reference }}</code>,
+        and you will receive a notification as soon as an advisor decides.
+      </p>
+
+      <div class="reference-ticket">
+        <div>
+          <span class="eyebrow">Reference</span>
+          <strong class="reference-code">{{ request.reference }}</strong>
+        </div>
+        <app-status-pill [status]="request.status" />
+      </div>
+
+      <dl class="success-grid">
+        <div class="kv">
+          <dt>Amount</dt>
+          <dd>{{ formatMad(request.amount) }}</dd>
+        </div>
+        <div class="kv">
+          <dt>Duration</dt>
+          <dd>{{ request.durationMonths }} months</dd>
+        </div>
+        <div class="kv">
+          <dt>Channel</dt>
+          <dd><app-channel-badge [channel]="request.channel" /></dd>
+        </div>
+        <div class="kv">
+          <dt>Deposited</dt>
+          <dd>{{ formatDateTime(request.depositedAt) }}</dd>
+        </div>
+      </dl>
+
+      <div class="success-actions">
+        <a class="btn btn-primary" [routerLink]="['/app/requests', request.reference]">
+          <app-icon name="eye" [size]="16" /> Track this request
+        </a>
+        <button type="button" class="btn btn-outline" (click)="reset()">
+          <app-icon name="plus" [size]="16" /> Deposit another
+        </button>
+      </div>
+    </section>
+  } @else {
+    <div class="wizard-grid">
+      <section class="card wizard-card">
+        @if (step() === 1) {
+          <div class="wizard-pane">
+            <div class="pane-head">
+              <span class="pane-step">Step 1 of 3</span>
+              <h3>How much would you like to finance?</h3>
+              <p>Enter an amount between MAD 1,000 and MAD 500,000.</p>
+            </div>
+
+            <div class="field amount-field">
+              <label class="field-label" for="amount">Amount</label>
+              <div class="input-group amount-input" [class.invalid]="!!amountError()">
+                <span class="input-group-prefix">MAD</span>
+                <input
+                  id="amount"
+                  class="input"
+                  type="text"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  placeholder="25,000"
+                  [value]="amountInput()"
+                  (input)="onAmountInput($event)"
+                  (blur)="amountTouched.set(true)"
+                />
+              </div>
+              @if (amountError()) {
+                <span class="field-error">{{ amountError() }}</span>
+              } @else {
+                <span class="field-hint">Whole dirhams or up to 2 decimal places. You can adjust the duration next.</span>
+              }
+            </div>
+
+            <div class="preset-block">
+              <span class="eyebrow">Quick picks</span>
+              <div class="preset-grid">
+                @for (preset of amountPresets; track preset) {
+                  <button
+                    type="button"
+                    class="preset-btn"
+                    [class.active]="amount() === preset"
+                    (click)="setAmountPreset(preset)"
+                  >
+                    <strong>{{ formatMad(preset) }}</strong>
+                    <small>{{ preset <= 30000 ? 'Everyday project' : preset <= 75000 ? 'Home & auto' : 'Large project' }}</small>
+                  </button>
+                }
+              </div>
+            </div>
+
+            <div class="wizard-foot">
+              <span class="foot-note"><app-icon name="lock" [size]="14" /> Bound to your verified client identity</span>
+              <button type="button" class="btn btn-primary" (click)="continueFromAmount()">
+                Continue to duration <app-icon name="arrow-right" [size]="16" />
+              </button>
+            </div>
+          </div>
+        }
+
+        @if (step() === 2) {
+          <div class="wizard-pane">
+            <div class="pane-head">
+              <span class="pane-step">Step 2 of 3</span>
+              <h3>Over how many months?</h3>
+              <p>Choose a repayment period between 6 and 84 months.</p>
+            </div>
+
+            <div class="duration-display">
+              <div class="duration-number">
+                <strong>{{ duration() }}</strong>
+                <span>months</span>
+              </div>
+              <div class="duration-years">{{ yearsLabel() }}</div>
+              <div class="duration-stepper">
+                <button type="button" class="icon-btn" (click)="nudgeDuration(-6)" aria-label="Reduce duration by 6 months">
+                  −
+                </button>
+                <button type="button" class="icon-btn" (click)="nudgeDuration(6)" aria-label="Increase duration by 6 months">
+                  +
+                </button>
+              </div>
+            </div>
+
+            <div class="slider-block">
+              <input
+                class="range"
+                type="range"
+                min="6"
+                max="84"
+                step="1"
+                [value]="duration()"
+                (input)="onDurationInput($event)"
+                aria-label="Duration in months"
+                [style.--progress.%]="sliderProgress()"
+              />
+              <div class="range-scale">
+                <span>6 mo</span>
+                <span>24 mo</span>
+                <span>48 mo</span>
+                <span>84 mo</span>
+              </div>
+            </div>
+
+            <div class="preset-block">
+              <span class="eyebrow">Common durations</span>
+              <div class="chip-row">
+                @for (preset of durationPresets; track preset) {
+                  <button
+                    type="button"
+                    class="filter-chip"
+                    [class.active]="duration() === preset"
+                    (click)="setDuration(preset)"
+                  >
+                    {{ preset }} months
+                  </button>
+                }
+              </div>
+            </div>
+
+            <div class="repay-strip">
+              <div>
+                <span class="eyebrow">Indicative monthly payment</span>
+                <strong>{{ formatMad(monthly(), { decimals: true }) }}</strong>
+              </div>
+              <div>
+                <span class="eyebrow">Indicative total cost</span>
+                <strong>{{ formatMad(totalCost(), { decimals: true }) }}</strong>
+              </div>
+              <div>
+                <span class="eyebrow">Indicative APR</span>
+                <strong>{{ aprPercent }}%</strong>
+              </div>
+            </div>
+            <p class="disclaimer">
+              Illustrative figures only. The final offer and rate are confirmed by the advisor after reviewing your
+              request.
+            </p>
+
+            <div class="wizard-foot">
+              <button type="button" class="btn btn-ghost" (click)="back()">
+                <app-icon name="arrow-left" [size]="16" /> Back
+              </button>
+              <button type="button" class="btn btn-primary" (click)="continueFromDuration()">
+                Review request <app-icon name="arrow-right" [size]="16" />
+              </button>
+            </div>
+          </div>
+        }
+
+        @if (step() === 3) {
+          <div class="wizard-pane">
+            <div class="pane-head">
+              <span class="pane-step">Step 3 of 3</span>
+              <h3>Review &amp; confirm</h3>
+              <p>Check the details below before depositing your request.</p>
+            </div>
+
+            <div class="review-hero">
+              <div>
+                <span class="eyebrow on-dark">Requested amount</span>
+                <strong>{{ formatMad(amount() ?? 0) }}</strong>
+                <small>over {{ duration() }} months · {{ yearsLabel() }}</small>
+              </div>
+              <span class="review-badge"><app-icon name="shield" [size]="15" /> Pending review after deposit</span>
+            </div>
+
+            <dl class="review-grid">
+              <div>
+                <dt>Channel</dt>
+                <dd><app-channel-badge channel="WEB" /> Angular portal</dd>
+              </div>
+              <div>
+                <dt>Monthly payment (indicative)</dt>
+                <dd>{{ formatMad(monthly(), { decimals: true }) }}</dd>
+              </div>
+              <div>
+                <dt>Indicative APR</dt>
+                <dd>{{ aprPercent }}%</dd>
+              </div>
+              <div>
+                <dt>Total cost (indicative)</dt>
+                <dd>{{ formatMad(totalCost(), { decimals: true }) }}</dd>
+              </div>
+              <div>
+                <dt>Deposit date</dt>
+                <dd>Today · {{ formatDateTime(nowIso) }}</dd>
+              </div>
+              <div>
+                <dt>Submitted as</dt>
+                <dd>{{ auth.profile()?.username }} ({{ auth.profile()?.sub?.slice(0, 8) }}…)</dd>
+              </div>
+            </dl>
+
+            @if (submitError()) {
+              <div class="banner error" role="alert">
+                <app-icon name="alert" [size]="17" />
+                <div>
+                  <strong>Request not deposited</strong>
+                  <p>{{ submitError() }}</p>
+                </div>
+              </div>
+            }
+
+            <button
+              type="button"
+              class="ack-box"
+              [class.checked]="acknowledged()"
+              (click)="toggleAcknowledged()"
+              role="checkbox"
+              [attr.aria-checked]="acknowledged()"
+            >
+              <span class="ack-check">@if (acknowledged()) {<app-icon name="check" [size]="14" />}</span>
+              <span>
+                <strong>I confirm these details are correct.</strong>
+                <small>
+                  I understand this request is saved with status <b>PENDING</b>, that an advisor will accept or refuse
+                  it with a reason, and that a notification will be created for the decision.
+                </small>
+              </span>
+            </button>
+
+            <div class="wizard-foot">
+              <button type="button" class="btn btn-ghost" (click)="back()" [disabled]="submitting()">
+                <app-icon name="arrow-left" [size]="16" /> Back
+              </button>
+              <button type="button" class="btn btn-emerald btn-lg" (click)="submit()" [disabled]="submitting()">
+                @if (submitting()) {
+                  <span class="spinner"></span> Depositing request…
+                } @else {
+                  <app-icon name="check" [size]="17" /> Confirm &amp; deposit request
+                }
+              </button>
+            </div>
+          </div>
+        }
+      </section>
+
+      <aside class="aside-stack">
+        <section class="card-dark aside-card">
+          <span class="eyebrow on-dark">Live summary</span>
+          <div class="aside-amount">
+            <strong>{{ amount() !== null && amountValid() ? formatMad(amount() ?? 0) : 'MAD —' }}</strong>
+            <span>{{ duration() }} months · {{ yearsLabel() }}</span>
+          </div>
+          <div class="aside-divider"></div>
+          <dl class="aside-kv">
+            <div>
+              <dt>Indicative monthly</dt>
+              <dd>{{ monthly() > 0 ? formatMad(monthly(), { decimals: true }) : '—' }}</dd>
+            </div>
+            <div>
+              <dt>Total cost</dt>
+              <dd>{{ monthly() > 0 ? formatMad(totalCost(), { decimals: true }) : '—' }}</dd>
+            </div>
+            <div>
+              <dt>APR (indicative)</dt>
+              <dd>{{ aprPercent }}%</dd>
+            </div>
+            <div>
+              <dt>Channel</dt>
+              <dd>Web · Angular</dd>
+            </div>
+          </dl>
+          <div class="aside-foot">
+            <app-icon name="stream" [size]="14" />
+            <span>A creation event is published to Kafka right after the database commit.</span>
+          </div>
+        </section>
+
+        <section class="aside-help">
+          <span class="aside-help-icon"><app-icon name="spark" [size]="16" /></span>
+          <div>
+            <strong>Prefer chatting?</strong>
+            <p>
+              Link Telegram once and deposit the same kind of request with the bot. It will appear beside this one in
+              <em>My requests</em>.
+            </p>
+            <a class="link-btn" routerLink="/app/telegram">Open Telegram channel <app-icon name="arrow-right" [size]="13" /></a>
+          </div>
+        </section>
+      </aside>
+    </div>
+  }
+</div>

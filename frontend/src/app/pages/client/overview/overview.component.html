@@ -1,0 +1,289 @@
+<div class="page overview">
+  <section class="hero">
+    <div class="hero-copy">
+      <span class="eyebrow on-dark">Your Lumen space</span>
+      <h2>{{ greeting() }}, {{ auth.displayName() }}.</h2>
+      <p>
+        Track every credit request in one place — whether you deposited it on the web or through the Telegram
+        assistant. Same identity, same live status.
+      </p>
+      <div class="hero-actions">
+        <a class="btn btn-lime btn-lg" routerLink="/app/requests/new">
+          <app-icon name="plus" [size]="18" /> New credit request
+        </a>
+        <a class="btn btn-on-dark btn-lg" routerLink="/app/telegram">
+          <app-icon name="telegram" [size]="17" />
+          @if (telegram()?.linked) {
+            Open Telegram channel
+          } @else {
+            Link Telegram
+          }
+        </a>
+      </div>
+      <div class="hero-meta">
+        <span><span class="live-dot"></span> Token active · {{ auth.primaryRole() }}</span>
+        <span class="hero-meta-sep"></span>
+        <span><app-icon name="shield" [size]="13" /> Role-scoped API access</span>
+      </div>
+    </div>
+
+    <aside class="journey" aria-label="Credit request journey">
+      <div class="journey-card">
+        <div class="journey-head">
+          <span class="eyebrow">Your credit journey</span>
+          @if (latestPending()) {
+            <span class="pill live">1 in review</span>
+          } @else {
+            <span class="pill dark">Up to date</span>
+          }
+        </div>
+
+        @if (latestPending(); as active) {
+          <div class="journey-amount">
+            <span class="journey-ref">{{ active.reference }}</span>
+            <strong>{{ formatMad(active.amount) }}</strong>
+            <small>over {{ active.durationMonths }} months · {{ protectionLabel(active) }}</small>
+          </div>
+          <div class="journey-steps">
+            <div class="j-step done">
+              <span class="j-dot"><app-icon name="check" [size]="12" /></span>
+              <div>
+                <strong>Deposited</strong>
+                <small>{{ formatDateTime(active.depositedAt) }}</small>
+              </div>
+            </div>
+            <div class="j-step current">
+              <span class="j-dot"><span class="j-pulse"></span></span>
+              <div>
+                <strong>Advisor review</strong>
+                <small>Decision pending · {{ formatRelative(active.depositedAt) }}</small>
+              </div>
+            </div>
+            <div class="j-step">
+              <span class="j-dot"></span>
+              <div>
+                <strong>Decision &amp; notification</strong>
+                <small>You will be notified in this space</small>
+              </div>
+            </div>
+          </div>
+        } @else {
+          <div class="journey-empty">
+            <span class="journey-empty-icon"><app-icon name="spark" [size]="21" /></span>
+            <strong>Start your first journey</strong>
+            <p>
+              Deposit a request in under a minute. You will receive a reference immediately and a notification as
+              soon as an advisor decides.
+            </p>
+          </div>
+          <div class="journey-steps compact">
+            <div class="j-step done">
+              <span class="j-dot"><app-icon name="check" [size]="12" /></span>
+              <div>
+                <strong>1 · Choose amount &amp; duration</strong>
+                <small>MAD 1,000 – 500,000 · 6 to 84 months</small>
+              </div>
+            </div>
+            <div class="j-step">
+              <span class="j-dot"></span>
+              <div>
+                <strong>2 · Confirm deposit</strong>
+                <small>Instant reference, status PENDING</small>
+              </div>
+            </div>
+            <div class="j-step">
+              <span class="j-dot"></span>
+              <div>
+                <strong>3 · Advisor decides</strong>
+                <small>Status and notification update live</small>
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+    </aside>
+  </section>
+
+  @if (error()) {
+    <div class="banner error" role="alert">
+      <app-icon name="alert" [size]="18" />
+      <div>
+        <strong>We could not load your requests</strong>
+        <p>{{ error() }}</p>
+      </div>
+      <button type="button" class="btn btn-sm btn-outline" (click)="load()">
+        <app-icon name="refresh" [size]="14" /> Retry
+      </button>
+    </div>
+  }
+
+  <section class="stat-grid" aria-label="Request summary">
+    <article class="stat-card">
+      <span class="stat-icon neutral"><app-icon name="inbox" [size]="18" /></span>
+      <div class="stat-copy">
+        <span class="eyebrow">Total requests</span>
+        <strong>{{ total() }}</strong>
+        <small>Across Web and Telegram</small>
+      </div>
+    </article>
+    <article class="stat-card">
+      <span class="stat-icon amber"><app-icon name="clock" [size]="18" /></span>
+      <div class="stat-copy">
+        <span class="eyebrow">Pending review</span>
+        <strong>{{ pending() }}</strong>
+        <small>Waiting for an advisor</small>
+      </div>
+    </article>
+    <article class="stat-card">
+      <span class="stat-icon green"><app-icon name="check" [size]="18" /></span>
+      <div class="stat-copy">
+        <span class="eyebrow">Accepted</span>
+        <strong>{{ accepted() }}</strong>
+        <small>Approved by an advisor</small>
+      </div>
+    </article>
+    <article class="stat-card">
+      <span class="stat-icon coral"><app-icon name="x" [size]="18" /></span>
+      <div class="stat-copy">
+        <span class="eyebrow">Refused</span>
+        <strong>{{ refused() }}</strong>
+        <small>With a recorded reason</small>
+      </div>
+    </article>
+  </section>
+
+  <div class="overview-grid">
+    <section class="card recent-card">
+      <div class="card-head recent-head">
+        <div>
+          <span class="eyebrow">Activity</span>
+          <h3>Recent requests</h3>
+        </div>
+        <a class="link-btn" routerLink="/app/requests">
+          View all <app-icon name="arrow-right" [size]="14" />
+        </a>
+      </div>
+
+      @if (loading()) {
+        <div class="recent-skeleton">
+          @for (row of [1, 2, 3]; track row) {
+            <div class="skeleton sk-row"></div>
+          }
+        </div>
+      } @else if (recent().length === 0) {
+        <div class="empty-state">
+          <span class="empty-icon"><app-icon name="receipt" [size]="22" /></span>
+          <strong>No credit requests yet</strong>
+          <p>Your first request will appear here, whether you deposit it on the Web or with the Telegram bot.</p>
+          <a class="btn btn-primary btn-sm" routerLink="/app/requests/new">
+            <app-icon name="plus" [size]="15" /> Create a request
+          </a>
+        </div>
+      } @else {
+        <ul class="recent-list">
+          @for (request of recent(); track request.reference) {
+            <li>
+              <a class="recent-row" [routerLink]="['/app/requests', request.reference]">
+                <span class="recent-mark" [class.telegram]="request.channel === 'TELEGRAM'">
+                  <app-icon [name]="request.channel === 'TELEGRAM' ? 'telegram' : 'receipt'" [size]="17" />
+                </span>
+                <span class="recent-main">
+                  <span class="recent-top">
+                    <span class="ref-code">{{ request.reference }}</span>
+                    <app-channel-badge [channel]="request.channel" />
+                  </span>
+                  <span class="recent-sub">
+                    {{ formatMad(request.amount) }} · {{ request.durationMonths }} months ·
+                    {{ formatRelative(request.depositedAt) }}
+                  </span>
+                </span>
+                <span class="recent-status">
+                  <app-status-pill [status]="request.status" />
+                </span>
+                <app-icon class="recent-arrow" name="chevron-right" [size]="16" />
+              </a>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    <div class="side-stack">
+      <section class="card telegram-card" [class.linked]="telegram()?.linked">
+        <div class="telegram-top">
+          <span class="telegram-logo"><app-icon name="telegram" [size]="21" /></span>
+          <span class="pill" [class.live]="telegram()?.linked">{{ telegram()?.linked ? 'Linked' : 'Not linked' }}</span>
+        </div>
+        @if (telegram()?.linked) {
+          <h3>Telegram is connected</h3>
+          <p>
+            Chat <strong>{{ telegram()?.chatLabel }}</strong> is bound to your E-Bank identity. Requests you confirm
+            with the bot land right beside your web requests.
+          </p>
+          <div class="telegram-actions">
+            <a class="btn btn-primary btn-sm" routerLink="/app/telegram">
+              <app-icon name="telegram" [size]="15" /> Open the chat sandbox
+            </a>
+            <a class="link-btn" routerLink="/app/requests">See requests</a>
+          </div>
+        } @else {
+          <h3>Apply from Telegram too</h3>
+          <p>
+            Generate a one-time code in your secure space, then send it to the bot. The bot files the request under
+            your verified identity.
+          </p>
+          <div class="telegram-steps">
+            <span><b>1</b> Generate code</span>
+            <span><b>2</b> Send <code>/link CODE</code></span>
+            <span><b>3</b> Chat <em>APPLY</em> &amp; confirm</span>
+          </div>
+          <a class="btn btn-primary btn-sm" routerLink="/app/telegram">
+            <app-icon name="link" [size]="15" /> Link Telegram account
+          </a>
+        }
+      </section>
+
+      @if (latestNotification(); as note) {
+        <section class="card note-card">
+          <div class="card-head">
+            <div>
+              <span class="eyebrow">Latest decision</span>
+              <h3>Notification</h3>
+            </div>
+            <a class="link-btn" routerLink="/app/notifications">All ({{ unreadTotal() }} unread)</a>
+          </div>
+          <div class="note-decision" [class.accepted]="note.decision === 'ACCEPTED'">
+            <app-icon [name]="note.decision === 'ACCEPTED' ? 'check' : 'x'" [size]="16" />
+            <div>
+              <strong>{{ note.title }}</strong>
+              <span>{{ formatRelative(note.createdAt) }} · {{ note.reference }}</span>
+            </div>
+          </div>
+          <p class="note-message">{{ note.message }}</p>
+          @if (note.reason) {
+            <div class="note-reason"><span class="eyebrow">Reason</span>{{ note.reason }}</div>
+          }
+        </section>
+      } @else {
+        <section class="card guide-card">
+          <span class="eyebrow">Good to know</span>
+          <h3>Every decision reaches you</h3>
+          <ul class="guide-list">
+            <li>
+              <span><app-icon name="stream" [size]="14" /></span>
+              Decisions are published to Kafka after the database commit.
+            </li>
+            <li>
+              <span><app-icon name="bell" [size]="14" /></span>
+              The notification service persists one alert per decision event.
+            </li>
+            <li>
+              <span><app-icon name="shield" [size]="14" /></span>
+              Only you can read your requests and notifications.
+            </li>
+          </ul>
+        </section>
+      }
+    </div>
+  </div>
+</div>

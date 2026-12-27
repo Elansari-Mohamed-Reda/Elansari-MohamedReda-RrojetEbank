@@ -1,0 +1,392 @@
+<div class="page telegram-page">
+  <div class="page-head">
+    <div class="page-head-copy">
+      <span class="eyebrow accent">Second submission channel · Telegram + MCP</span>
+      <h2>Telegram channel</h2>
+      <p>
+        Link your Telegram chat to this authenticated E-Bank session once. The bot then collects amount and duration,
+        shows a summary, waits for your explicit <code>CONFIRM</code>, and calls the MCP tool that files the request
+        under your verified identity.
+      </p>
+    </div>
+    <div class="page-actions">
+      <span class="pill" [class.live]="linked()">
+        <span class="live-dot" [style.background]="linked() ? '' : '#c9a04a'"></span>
+        {{ linked() ? 'Chat linked' : 'Chat not linked' }}
+      </span>
+    </div>
+  </div>
+
+  <ol class="channel-steps" aria-label="Telegram linking and submission steps">
+    <li [class.done]="linked()" [class.active]="!linked() && !!linkCode() && !codeExpired()">
+      <span class="c-num">@if (linked()) {<app-icon name="check" [size]="13" />} @else {1}</span>
+      <div>
+        <strong>Generate a one-time code</strong>
+        <small>From your authenticated Angular session</small>
+      </div>
+    </li>
+    <li [class.done]="linked()" [class.active]="!linked() && !!linkCode() && !codeExpired()">
+      <span class="c-num">@if (linked()) {<app-icon name="check" [size]="13" />} @else {2}</span>
+      <div>
+        <strong>Send <code>/link CODE</code> to the bot</strong>
+        <small>Binds this chat to your Keycloak identity via MCP</small>
+      </div>
+    </li>
+    <li [class.done]="linked() && !!lastReference()" [class.active]="linked()">
+      <span class="c-num">@if (lastReference()) {<app-icon name="check" [size]="13" />} @else {3}</span>
+      <div>
+        <strong>Chat <code>APPLY</code> → amount → duration → <code>CONFIRM</code></strong>
+        <small>Only CONFIRM calls <code>submit_credit_request</code></small>
+      </div>
+    </li>
+  </ol>
+
+  <div class="telegram-grid">
+    <div class="left-col">
+      <section class="card link-card">
+        @if (linked()) {
+          <div class="link-top">
+            <span class="link-icon success"><app-icon name="shield" [size]="22" /></span>
+            <span class="pill live"><span class="live-dot"></span> Verified link</span>
+          </div>
+          <span class="eyebrow accent">Identity bound</span>
+          <h3>Telegram is connected</h3>
+          <p class="link-copy">
+            Chat <strong>{{ telegram()?.chatLabel || 'Telegram chat' }}</strong> is linked to
+            <strong>{{ auth.profile()?.username }}</strong>. Requests confirmed in this chat are owned by your Keycloak
+            identity and appear in <a class="inline-link" routerLink="/app/requests">My requests</a>.
+          </p>
+
+          <dl class="linked-meta">
+            <div>
+              <dt>Chat</dt>
+              <dd>{{ telegram()?.chatLabel || 'Telegram chat' }}</dd>
+            </div>
+            <div>
+              <dt>Linked at</dt>
+              <dd>{{ telegram()?.linkedAt ? formatDateTime(telegram()?.linkedAt) : '—' }}</dd>
+            </div>
+            <div>
+              <dt>Sandbox chat id</dt>
+              <dd class="mono">{{ chatId() }}</dd>
+            </div>
+            <div>
+              <dt>Bot</dt>
+              <dd>&#64;{{ botUsername() }}</dd>
+            </div>
+          </dl>
+
+          <div class="link-actions">
+            <a class="btn btn-primary" [href]="'https://t.me/' + botUsername()" target="_blank" rel="noopener noreferrer">
+              <app-icon name="external" [size]="15" /> Open Telegram bot
+            </a>
+            <a class="btn btn-outline" routerLink="/app/requests">
+              <app-icon name="list" [size]="15" /> My requests
+            </a>
+          </div>
+
+          @if (!confirmUnlink()) {
+            <button type="button" class="unlink-link" (click)="askUnlink()">
+              <app-icon name="unlink" [size]="14" /> Unlink this chat
+            </button>
+          } @else {
+            <div class="unlink-confirm">
+              <div>
+                <strong>Unlink {{ telegram()?.chatLabel || 'this chat' }}?</strong>
+                <p>The bot will no longer be able to read or submit requests for your identity until you link again.</p>
+              </div>
+              <div class="unlink-actions">
+                <button type="button" class="btn btn-danger btn-sm" (click)="unlink()" [disabled]="unlinking()">
+                  @if (unlinking()) {
+                    <span class="spinner"></span> Unlinking…
+                  } @else {
+                    Unlink chat
+                  }
+                </button>
+                <button type="button" class="btn btn-ghost btn-sm" (click)="cancelUnlink()" [disabled]="unlinking()">
+                  Keep linked
+                </button>
+              </div>
+            </div>
+          }
+        } @else {
+          <div class="link-top">
+            <span class="link-icon"><app-icon name="telegram" [size]="22" /></span>
+            @if (linkCode() && !codeExpired()) {
+              <span class="pill live"><span class="live-dot"></span> Code active</span>
+            } @else {
+              <span class="pill">Step 1 · Not linked</span>
+            }
+          </div>
+          <span class="eyebrow accent">Secure pairing</span>
+          <h3>{{ linkCode() && !codeExpired() ? 'Send this code to the bot' : 'Link your Telegram account' }}</h3>
+
+          @if (linkCode(); as code) {
+            @if (!codeExpired()) {
+              <p class="link-copy">
+                Send this one-time code to the Lumen assistant. You can tap the quick action in the sandbox chat on
+                the right, or open Telegram and send <code>/link {{ code.code }}</code>.
+              </p>
+
+              <div class="code-ticket">
+                <div class="code-main">
+                  <span class="eyebrow">One-time link code</span>
+                  <strong class="link-code">{{ code.code }}</strong>
+                </div>
+                <button type="button" class="icon-btn" (click)="copy('Link code', code.code)" aria-label="Copy link code">
+                  <app-icon name="copy" [size]="17" />
+                </button>
+              </div>
+
+              <div class="code-meta">
+                <span class="countdown-pill" [class.urgent]="remainingSeconds() <= 60">
+                  <app-icon name="clock" [size]="13" /> Expires in <b>{{ countdownLabel() }}</b>
+                </span>
+                <button type="button" class="link-btn" (click)="generateCode()" [disabled]="generating()">
+                  <app-icon name="refresh" [size]="13" /> New code
+                </button>
+              </div>
+
+              <div class="link-actions">
+                <button type="button" class="btn btn-primary" (click)="copy('Link code', code.code)">
+                  <app-icon name="copy" [size]="15" /> Copy code
+                </button>
+                <a class="btn btn-outline" [href]="code.deepLink" target="_blank" rel="noopener noreferrer">
+                  <app-icon name="external" [size]="15" /> Open in Telegram
+                </a>
+              </div>
+              <p class="code-hint">
+                <app-icon name="info" [size]="13" />
+                In the sandbox, click <strong>Link this chat with {{ code.code }}</strong> below the conversation.
+              </p>
+            } @else {
+              <div class="banner warn">
+                <app-icon name="clock" [size]="17" />
+                <div>
+                  <strong>This link code has expired</strong>
+                  <p>Codes are valid for {{ code.ttlSeconds }} seconds and can only be used once. Generate a fresh code to continue.</p>
+                </div>
+              </div>
+              <div class="link-actions">
+                <button type="button" class="btn btn-primary" (click)="generateCode()" [disabled]="generating()">
+                  @if (generating()) {
+                    <span class="spinner on-dark"></span> Generating…
+                  } @else {
+                    <app-icon name="refresh" [size]="15" /> Generate a new code
+                  }
+                </button>
+                <a class="btn btn-outline" routerLink="/app/overview">Back to overview</a>
+              </div>
+            }
+          } @else {
+            <p class="link-copy">
+              Generate a short-lived, single-use code here. The bot exchanges it through the MCP tool
+              <code>link_telegram_account</code> to bind its chat id to your verified Keycloak client — you never share
+              your password with the bot.
+            </p>
+            <ul class="link-bullets">
+              <li><span><app-icon name="check" [size]="12" /></span> One-time code, valid for 10 minutes</li>
+              <li><span><app-icon name="check" [size]="12" /></span> A Telegram chat can only link to one client</li>
+              <li><span><app-icon name="check" [size]="12" /></span> No request can be filed before linking</li>
+            </ul>
+            <div class="link-actions">
+              <button type="button" class="btn btn-primary btn-lg" (click)="generateCode()" [disabled]="generating()">
+                @if (generating()) {
+                  <span class="spinner on-dark"></span> Generating…
+                } @else {
+                  <app-icon name="link" [size]="17" /> Generate link code
+                }
+              </button>
+            </div>
+          }
+        }
+      </section>
+
+      <section class="card how-card">
+        <span class="eyebrow">Identity binding</span>
+        <h3>Why Telegram requests stay secure</h3>
+        <ul class="how-list">
+          <li>
+            <span class="how-icon"><app-icon name="link" [size]="15" /></span>
+            <div>
+              <strong>Pairing proves ownership</strong>
+              <p>The code is created for your Keycloak <code>sub</code> and consumed once by the MCP tool.</p>
+            </div>
+          </li>
+          <li>
+            <span class="how-icon"><app-icon name="shield" [size]="15" /></span>
+            <div>
+              <strong>Identity comes from the link, not the chat</strong>
+              <p>When you confirm, <code>submit_credit_request</code> resolves the client from the chat id — the bot cannot impersonate another client.</p>
+            </div>
+          </li>
+          <li>
+            <span class="how-icon"><app-icon name="stream" [size]="15" /></span>
+            <div>
+              <strong>Same core, same events</strong>
+              <p>The credit service saves the request with channel <code>TELEGRAM</code> and publishes it to Kafka exactly like a web request.</p>
+            </div>
+          </li>
+        </ul>
+      </section>
+    </div>
+
+    <section class="card chat-card" aria-label="Telegram sandbox chat">
+      <header class="chat-head">
+        <div class="chat-bot">
+          <span class="bot-avatar"><app-icon name="telegram" [size]="21" /></span>
+          <div class="bot-copy">
+            <div class="bot-name-row">
+              <strong>Lumen Assistant</strong>
+              <span class="bot-handle">&#64;{{ botUsername() }}</span>
+            </div>
+            <span class="bot-status"><span class="live-dot"></span>{{ botModeLabel() }} · state: {{ stateLabel() }}</span>
+          </div>
+        </div>
+        <button
+          type="button"
+          class="icon-btn plain"
+          (click)="resetSandbox()"
+          title="Restart sandbox chat"
+          aria-label="Restart sandbox chat"
+          [disabled]="sending()"
+        >
+          <app-icon name="refresh" [size]="17" />
+        </button>
+      </header>
+
+      <div class="sandbox-note">
+        <app-icon name="info" [size]="14" />
+        <span>
+          Telegram Sandbox executes the <strong>real bot conversation and MCP path</strong> without needing a bot
+          token. Chat id <code>{{ chatId() }}</code>.
+        </span>
+      </div>
+
+      <div class="chat-state-strip" aria-label="Conversation progress">
+        @for (step of ['IDLE', 'AWAITING_AMOUNT', 'AWAITING_DURATION', 'AWAITING_CONFIRMATION']; track step) {
+          <span
+            class="cs-step"
+            [class.done]="
+              (step === 'IDLE' && chatState() !== 'IDLE') ||
+              (step === 'AWAITING_AMOUNT' && (chatState() === 'AWAITING_DURATION' || chatState() === 'AWAITING_CONFIRMATION')) ||
+              (step === 'AWAITING_DURATION' && chatState() === 'AWAITING_CONFIRMATION')
+            "
+            [class.current]="chatState() === step"
+          >
+            {{ stepLabel($any(step)) }}
+          </span>
+        }
+      </div>
+
+      <div class="chat-scroll" #chatScroll id="sandbox-messages" role="log" aria-live="polite">
+        @if (!chatReady()) {
+          <div class="loading-row"><span class="spinner"></span> Preparing sandbox…</div>
+        } @else if (messages().length === 0 && !sending()) {
+          <div class="chat-empty">
+            <app-icon name="telegram" [size]="24" />
+            <p>Send a message or tap a quick reply to start the conversation.</p>
+          </div>
+        }
+
+        @for (message of messages(); track message.id) {
+          <div class="msg-row" [class.user]="message.from === 'user'">
+            @if (message.from === 'bot') {
+              <span class="msg-avatar"><app-icon name="telegram" [size]="14" /></span>
+            }
+            <div class="msg-col">
+              <div class="msg-bubble" [class.user]="message.from === 'user'" [class.bot]="message.from === 'bot'">
+                {{ message.text }}
+              </div>
+              <span class="msg-time">{{ formatRelative(message.at) }}</span>
+            </div>
+          </div>
+        }
+
+        @if (sending()) {
+          <div class="msg-row">
+            <span class="msg-avatar"><app-icon name="telegram" [size]="14" /></span>
+            <div class="msg-col">
+              <div class="msg-bubble bot typing" aria-label="Assistant is typing">
+                <span></span><span></span><span></span>
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+
+      @if (lastReference(); as reference) {
+        <a class="created-bar" [routerLink]="['/app/requests', reference]">
+          <span class="created-icon"><app-icon name="check" [size]="14" /></span>
+          <span class="created-copy">
+            <strong>Request {{ reference }} deposited from Telegram</strong>
+            <small>Saved with channel TELEGRAM · PENDING · visible in your Angular space</small>
+          </span>
+          <app-icon name="arrow-right" [size]="16" />
+        </a>
+      }
+
+      <div class="quick-area">
+        <span class="eyebrow">Quick replies</span>
+        <div class="quick-list">
+          @for (action of quickActions(); track action.label) {
+            <button
+              type="button"
+              class="quick-chip"
+              [class.primary]="action.tone === 'primary'"
+              [class.danger]="action.tone === 'danger'"
+              [disabled]="sending() || (action.kind === 'generate' && generating())"
+              (click)="runQuick(action)"
+            >
+              @if (action.icon) {
+                <app-icon [name]="action.icon" [size]="13" />
+              }
+              {{ action.label }}
+            </button>
+          }
+        </div>
+      </div>
+
+      <form class="composer" (submit)="onSubmit($event)">
+        <input
+          class="composer-input"
+          type="text"
+          name="message"
+          autocomplete="off"
+          maxlength="1000"
+          [value]="draft()"
+          (input)="onDraftInput($event)"
+          [placeholder]="
+            !linked()
+              ? 'Generate a code, then link this chat…'
+              : chatState() === 'AWAITING_AMOUNT'
+                ? 'Enter an amount, e.g. 30000'
+                : chatState() === 'AWAITING_DURATION'
+                  ? 'Enter months, e.g. 24'
+                  : chatState() === 'AWAITING_CONFIRMATION'
+                    ? 'Reply CONFIRM or CANCEL'
+                    : 'Type a message, e.g. APPLY or /help'
+          "
+          aria-label="Message to the Lumen assistant"
+        />
+        <button
+          type="submit"
+          class="send-btn"
+          [disabled]="sending() || !draft().trim()"
+          aria-label="Send message"
+        >
+          @if (sending()) {
+            <span class="spinner on-dark"></span>
+          } @else {
+            <app-icon name="send" [size]="17" />
+          }
+        </button>
+      </form>
+
+      <p class="chat-foot">
+        <app-icon name="lock" [size]="12" />
+        No request exists until you reply <code>CONFIRM</code>. <code>CANCEL</code> or abandoning the chat creates nothing.
+      </p>
+    </section>
+  </div>
+</div>

@@ -1,0 +1,157 @@
+<div class="login-page">
+  <section class="hero-panel">
+    <div class="hero-orb orb-one" aria-hidden="true"></div>
+    <div class="hero-orb orb-two" aria-hidden="true"></div>
+
+    <header class="hero-top">
+      <app-logo tone="dark" />
+      <span class="hero-badge"><span class="live-dot"></span> Final suite · v1.0</span>
+    </header>
+
+    <div class="hero-body">
+      <span class="eyebrow on-dark">Credit origination, reimagined</span>
+      <h1>One credit journey.<br /><em>Two channels.</em><br />Zero friction.</h1>
+      <p class="hero-lead">
+        Lumen E-Bank meets clients where they already are. Submit a credit request on the Angular portal or inside
+        Telegram — both paths converge on the same secured credit core, the same advisor desk and a live Kafka-fed
+        read model.
+      </p>
+
+      <div class="flow-card" aria-label="Platform flow">
+        <div class="flow-lane">
+          <span class="flow-source web">
+            <app-icon name="grid" [size]="16" />
+            <span><strong>Angular portal</strong><small>OIDC · PKCE</small></span>
+          </span>
+          <span class="flow-arrow" aria-hidden="true"><app-icon name="arrow-right" [size]="16" /></span>
+          <span class="flow-target">
+            <span class="flow-dot"></span>
+            API Gateway
+          </span>
+        </div>
+        <div class="flow-lane">
+          <span class="flow-source tg">
+            <app-icon name="telegram" [size]="16" />
+            <span><strong>Telegram bot</strong><small>MCP tool calls</small></span>
+          </span>
+          <span class="flow-arrow" aria-hidden="true"><app-icon name="arrow-right" [size]="16" /></span>
+          <span class="flow-target">
+            <span class="flow-dot accent"></span>
+            Credit microservice
+          </span>
+        </div>
+        <div class="flow-footer">
+          <app-icon name="stream" [size]="14" />
+          <span><code>lumen.credit.events</code> → notifications &amp; advisor insights</span>
+        </div>
+      </div>
+    </div>
+
+    <footer class="hero-foot">
+      <div class="hero-stat">
+        <strong>2</strong>
+        <span>submission channels, one core</span>
+      </div>
+      <div class="hero-stat">
+        <strong>1×</strong>
+        <span>notification per decision event</span>
+      </div>
+      <div class="hero-stat">
+        <strong>0</strong>
+        <span>requests created by abandoned chats</span>
+      </div>
+    </footer>
+  </section>
+
+  <section class="auth-panel">
+    <div class="auth-inner">
+      <div class="auth-head">
+        <span class="eyebrow accent">Secure sign in</span>
+        <h2>Welcome to <span>Lumen E-Bank</span></h2>
+        <p>
+          Authentication is delegated to <strong>Keycloak 26</strong> with OAuth2 Authorization Code + PKCE. Your
+          realm role chooses your space automatically.
+        </p>
+      </div>
+
+      @if (auth.initError()) {
+        <div class="banner error" role="alert">
+          <app-icon name="alert" [size]="18" />
+          <div>
+            <strong>Sign-in is not available right now</strong>
+            <p>{{ auth.initError() }}</p>
+          </div>
+        </div>
+      }
+
+      <button type="button" class="btn btn-primary btn-lg btn-block sso-btn" (click)="signIn()" [disabled]="signingIn()">
+        @if (signingIn()) {
+          <span class="spinner on-dark"></span>
+          Redirecting to Keycloak…
+        } @else {
+          <app-icon name="lock" [size]="18" />
+          Continue with Keycloak
+          <app-icon name="arrow-right" [size]="18" />
+        }
+      </button>
+
+      <div class="sso-meta">
+        <span><app-icon name="shield" [size]="13" /> OpenID Connect</span>
+        <span><app-icon name="check" [size]="13" /> PKCE S256</span>
+        <span><app-icon name="check" [size]="13" /> Realm <code>lumenbank</code></span>
+      </div>
+
+      <div class="demo-section">
+        <div class="demo-head">
+          <div>
+            <span class="eyebrow">Demo identities</span>
+            <p>Use any profile below on the Keycloak sign-in screen.</p>
+          </div>
+          <span class="demo-count">3 accounts</span>
+        </div>
+
+        <ul class="demo-list">
+          @for (account of accounts; track account.username) {
+            <li class="demo-card" [class.advisor]="account.tone === 'advisor'">
+              <span class="demo-avatar"><app-icon [name]="account.icon" [size]="17" /></span>
+              <div class="demo-copy">
+                <div class="demo-name-row">
+                  <strong>{{ account.name }}</strong>
+                  <span class="demo-role" [class.advisor]="account.tone === 'advisor'">{{ account.role }}</span>
+                </div>
+                <p>{{ account.note }}</p>
+                <div class="cred-row">
+                  <button
+                    type="button"
+                    class="cred-chip"
+                    (click)="copyValue('Username', account.username)"
+                    [title]="'Copy username ' + account.username"
+                  >
+                    <span class="cred-key">user</span>
+                    <code>{{ account.username }}</code>
+                    <app-icon name="copy" [size]="12" />
+                  </button>
+                  <button
+                    type="button"
+                    class="cred-chip"
+                    (click)="copyValue('Password', account.password)"
+                    [title]="'Copy password for ' + account.username"
+                  >
+                    <span class="cred-key">pass</span>
+                    <code>{{ account.password }}</code>
+                    <app-icon name="copy" [size]="12" />
+                  </button>
+                </div>
+              </div>
+            </li>
+          }
+        </ul>
+      </div>
+
+      <p class="auth-foot">
+        <app-icon name="info" [size]="13" />
+        Angular <span>20</span> · Spring Boot <span>3.5</span> · Kafka KRaft · MCP over Streamable HTTP
+      </p>
+    </div>
+  </section>
+</div>

@@ -1,0 +1,296 @@
+<div class="page events-page">
+  <div class="page-head">
+    <div class="page-head-copy">
+      <span class="eyebrow accent">Extension · Kafka-fed advisor read view</span>
+      <h2>Event ledger</h2>
+      <p>
+        Every credit event published on <code>lumen.credit.events</code> is consumed by the insight service, keyed by
+        request reference and tracked by unique <code>eventId</code>. This ledger shows what the projection has stored
+        and how it reacts to replays and restarts.
+      </p>
+    </div>
+    <div class="page-actions">
+      <a class="btn btn-outline btn-sm" routerLink="/app/advisor">
+        <app-icon name="shield" [size]="14" /> Advisor desk
+      </a>
+      <button
+        type="button"
+        class="btn btn-sm"
+        [class.btn-outline]="!autoRefresh()"
+        [class.btn-primary]="autoRefresh()"
+        (click)="toggleAuto()"
+        [attr.aria-pressed]="autoRefresh()"
+      >
+        <span class="live-dot" [class.paused]="!autoRefresh()"></span>
+        {{ autoRefresh() ? 'Live · refreshing every 5s' : 'Live updates paused' }}
+      </button>
+      <button type="button" class="btn btn-outline btn-sm" (click)="load(true)" [disabled]="refreshing() || loading()">
+        @if (refreshing()) {
+          <span class="spinner"></span>
+        } @else {
+          <app-icon name="refresh" [size]="14" />
+        }
+        Refresh
+      </button>
+    </div>
+  </div>
+
+  @if (error()) {
+    <div class="banner error" role="alert">
+      <app-icon name="alert" [size]="18" />
+      <div>
+        <strong>Event ledger unavailable</strong>
+        <p>{{ error() }}</p>
+      </div>
+      <button type="button" class="btn btn-sm btn-outline" (click)="load(false)">Retry</button>
+    </div>
+  }
+
+  <!-- ————— Projection status band ————— -->
+  <section class="status-grid" aria-label="Projection status">
+    <article class="status-tile hero">
+      <span class="eyebrow on-dark">Events processed</span>
+      <strong>{{ status()?.eventsProcessed ?? 0 }}</strong>
+      <small>Unique events applied to the read model</small>
+    </article>
+    <article class="status-tile">
+      <span class="eyebrow">Requests projected</span>
+      <strong>{{ status()?.requestsProjected ?? 0 }}</strong>
+      <small>One row per credit reference</small>
+    </article>
+    <article class="status-tile dup" [class.has-dups]="(status()?.duplicateEventsIgnored ?? 0) > 0">
+      <span class="eyebrow">Duplicates ignored</span>
+      <strong>{{ status()?.duplicateEventsIgnored ?? 0 }}</strong>
+      <small>Redelivered or replayed event IDs skipped</small>
+    </article>
+    <article class="status-tile meta">
+      <span class="eyebrow">Consumer</span>
+      <strong class="mono">{{ status()?.consumerGroup || '—' }}</strong>
+      <small class="mono topic-line">{{ status()?.topic || 'lumen.credit.events' }}</small>
+      <div class="meta-times">
+        <span><b>Last event</b> {{ status()?.lastEventAt ? formatDateTime(status()?.lastEventAt) : '—' }}</span>
+        <span><b>Last processed</b> {{ status()?.lastProcessedAt ? formatDateTime(status()?.lastProcessedAt) : '—' }}</span>
+      </div>
+    </article>
+  </section>
+
+  <!-- ————— Event table ————— -->
+  <section class="card ledger-card">
+    <div class="ledger-toolbar">
+      <div class="toolbar-left">
+        <div class="chip-row" role="tablist" aria-label="Filter by event type">
+          @for (option of typeOptions; track option.id) {
+            <button
+              type="button"
+              class="filter-chip"
+              [class.active]="typeFilter() === option.id"
+              role="tab"
+              [attr.aria-selected]="typeFilter() === option.id"
+              (click)="setTypeFilter(option.id)"
+            >
+              {{ option.label }}
+            </button>
+          }
+        </div>
+        <div class="chip-row" role="group" aria-label="Filter by channel">
+          <button
+            type="button"
+            class="filter-chip"
+            [class.active]="channelFilter() === 'ALL'"
+            (click)="setChannelFilter('ALL')"
+          >
+            All channels
+          </button>
+          <button
+            type="button"
+            class="filter-chip"
+            [class.active]="channelFilter() === 'WEB'"
+            (click)="setChannelFilter('WEB')"
+          >
+            Web
+          </button>
+          <button
+            type="button"
+            class="filter-chip"
+            [class.active]="channelFilter() === 'TELEGRAM'"
+            (click)="setChannelFilter('TELEGRAM')"
+          >
+            Telegram
+          </button>
+        </div>
+      </div>
+      <div class="toolbar-right">
+        <label class="search-box">
+          <app-icon name="search" [size]="14" />
+          <input
+            type="search"
+            class="search-input"
+            placeholder="Reference, event ID…"
+            [value]="search()"
+            (input)="onSearch($event)"
+            aria-label="Search events"
+          />
+        </label>
+        <select
+          class="select limit-select"
+          aria-label="Events to load"
+          [value]="limit()"
+          (change)="setLimit(+$any($event.target).value)"
+        >
+          @for (option of limitOptions; track option) {
+            <option [value]="option">Last {{ option }}</option>
+          }
+        </select>
+      </div>
+    </div>
+
+    <div class="ledger-summary">
+      <span>
+        Showing <strong>{{ filtered().length }}</strong> of {{ counts().total }} loaded events
+        @if (counts().total > 0) {
+          <span class="sum-sep">·</span> {{ counts().created }} created
+          <span class="sum-sep">·</span> {{ counts().decided }} decided
+          <span class="sum-sep">·</span> {{ counts().web }} web
+          <span class="sum-sep">·</span> {{ counts().telegram }} telegram
+        }
+      </span>
+      <span class="updated-at">
+        @if (refreshing()) {
+          <span class="spinner tiny-spinner"></span> Refreshing…
+        } @else if (lastUpdated()) {
+          Updated {{ formatRelative(lastUpdated()) }}
+        }
+      </span>
+    </div>
+
+    @if (loading() && !events()) {
+      <div class="skeleton-rows">
+        @for (row of [1, 2, 3, 4, 5]; track row) {
+          <div class="skeleton-row">
+            <span class="skeleton sk-badge"></span>
+            <span class="skeleton sk-line"></span>
+            <span class="skeleton sk-short"></span>
+            <span class="skeleton sk-short"></span>
+          </div>
+        }
+      </div>
+    } @else if (events()?.length === 0) {
+      <div class="empty-state big-empty">
+        <span class="empty-icon"><app-icon name="stream" [size]="23" /></span>
+        <strong>No credit events consumed yet</strong>
+        <p>
+          Submit a credit request from the Angular portal or confirm one in Telegram. The credit service publishes the
+          creation event to Kafka, and the insight service projects it here within seconds.
+        </p>
+      </div>
+    } @else if (filtered().length === 0) {
+      <div class="empty-state big-empty">
+        <span class="empty-icon"><app-icon name="filter" [size]="22" /></span>
+        <strong>No event matches these filters</strong>
+        <p>Clear the type, channel or search filters to see all events loaded in the ledger.</p>
+        <button type="button" class="btn btn-outline btn-sm" (click)="clearFilters()">Clear filters</button>
+      </div>
+    } @else {
+      <div class="table-wrap">
+        <table class="data-table event-table">
+          <thead>
+            <tr>
+              <th>Event</th>
+              <th>Reference · key</th>
+              <th>Channel</th>
+              <th>Occurred at</th>
+              <th>Consumed at</th>
+              <th>Projected status</th>
+              <th><span class="sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (event of filtered(); track event.eventId) {
+              <tr class="clickable" (click)="openTimeline(event.reference)">
+                <td>
+                  <div class="ev-type">
+                    <span class="ev-dot" [class.decided]="event.eventType === 'CREDIT_REQUEST_DECIDED'"></span>
+                    <strong>{{ eventTypeLabel(event.eventType) }}</strong>
+                  </div>
+                  <button
+                    type="button"
+                    class="event-id mono"
+                    (click)="$event.stopPropagation(); copy('Event ID', event.eventId)"
+                    [title]="'Copy full event ID ' + event.eventId"
+                  >
+                    {{ shortId(event.eventId) }}
+                    <app-icon name="copy" [size]="11" />
+                  </button>
+                </td>
+                <td>
+                  <span class="ref-code">{{ event.reference }}</span>
+                  @if (event.kafkaKey && event.kafkaKey !== event.reference) {
+                    <span class="key-note mono">key {{ shortId(event.kafkaKey) }}</span>
+                  } @else {
+                    <span class="key-note">key = reference</span>
+                  }
+                </td>
+                <td><app-channel-badge [channel]="event.channel" /></td>
+                <td>
+                  <span class="time-main">{{ formatDateTime(event.eventTimestamp) }}</span>
+                  <span class="time-sub">{{ formatRelative(event.eventTimestamp) }}</span>
+                </td>
+                <td>
+                  <span class="time-main">{{ formatDateTime(event.receivedAt) }}</span>
+                  <span class="time-sub">{{ formatRelative(event.receivedAt) }}</span>
+                </td>
+                <td>
+                  <span class="proj-status" [class]="'proj-status st-' + event.projectedStatus.toLowerCase()">
+                    <span class="ps-dot"></span>{{ event.projectedStatus }}
+                  </span>
+                </td>
+                <td class="row-action">
+                  <span class="timeline-link"><app-icon name="stream" [size]="13" /> Timeline</span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+
+  <!-- ————— Extension explainer ————— -->
+  <section class="explain-grid" aria-label="How the extension is verified">
+    <article class="card explain-card">
+      <span class="ex-icon replay"><app-icon name="stream" [size]="18" /></span>
+      <span class="eyebrow accent">Replay check</span>
+      <h3>Replaying an event changes nothing twice</h3>
+      <p>
+        Each event carries a UUID <code>eventId</code>. The projection and the notification service both record consumed
+        event IDs under a unique constraint. When the same decision event is produced again, the transaction is skipped
+        and the <strong>Duplicates ignored</strong> counter above increments — the request timeline still shows two
+        events, not three.
+      </p>
+    </article>
+    <article class="card explain-card">
+      <span class="ex-icon restart"><app-icon name="refresh" [size]="18" /></span>
+      <span class="eyebrow accent">Restart check</span>
+      <h3>Stopping a consumer loses nothing</h3>
+      <p>
+        While the insight service is stopped, the credit service keeps publishing events to the durable Kafka log. On
+        restart, the consumer resumes from its committed offset and projects the missed events. Open any reference
+        timeline to see the creation and decision events in order.
+      </p>
+    </article>
+    <article class="card explain-card">
+      <span class="ex-icon parity"><app-icon name="shield" [size]="18" /></span>
+      <span class="eyebrow accent">Channel parity</span>
+      <h3>One stream for both channels</h3>
+      <p>
+        Angular and Telegram requests are saved by the same credit service and publish identical event types on the
+        same topic, differing only by <code>channel</code>. That is why the advisor dashboard metrics computed from
+        this read view match across web and Telegram.
+      </p>
+    </article>
+  </section>
+</div>
+
+@if (timelineReference(); as reference) {
+  <app-timeline-drawer [reference]="reference" (closed)="closeTimeline()" />
+}

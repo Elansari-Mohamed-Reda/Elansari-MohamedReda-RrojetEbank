@@ -1,0 +1,23 @@
+<div class="callback-page">
+  <div class="callback-card">
+    <app-logo />
+    @if (!failed()) {
+      <div class="callback-status">
+        <span class="spinner lg"></span>
+        <h1>Finishing your secure sign-in</h1>
+        <p>We are exchanging the authorization code with Keycloak and preparing your Lumen space.</p>
+      </div>
+    } @else {
+      <div class="callback-status">
+        <span class="fail-icon"><app-icon name="alert" [size]="22" /></span>
+        <h1>We could not complete sign-in</h1>
+        <p>
+          {{ auth.initError() || 'The authorization response was missing or has already been used. Please start the sign-in again.' }}
+        </p>
+        <button type="button" class="btn btn-primary" (click)="retry()">
+          <app-icon name="arrow-left" [size]="16" /> Back to sign in
+        </button>
+      </div>
+    }
+  </div>
+</div>
