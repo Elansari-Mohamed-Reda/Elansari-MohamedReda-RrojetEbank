@@ -1,0 +1,48 @@
+spring:
+  application:
+    name: telegram-mcp-bot
+
+server:
+  port: ${SERVER_PORT:8094}
+  error:
+    include-message: never
+    include-stacktrace: never
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+    registry-fetch-interval-seconds: 5
+  instance:
+    prefer-ip-address: true
+    lease-renewal-interval-in-seconds: 5
+
+lumen:
+  mcp:
+    url: ${MCP_URL:http://localhost:8091/mcp}
+  keycloak:
+    token-uri: ${KEYCLOAK_TOKEN_URI:http://localhost:8180/realms/lumenbank/protocol/openid-connect/token}
+    client-id: ${MCP_CLIENT_ID:lumen-mcp-bot}
+    client-secret: ${MCP_CLIENT_SECRET:lumen-mcp-bot-secret-2026}
+  bot:
+    conversation-timeout-minutes: ${BOT_CONVERSATION_TIMEOUT_MINUTES:15}
+    cleanup-interval-ms: 60000
+  telegram:
+    bot-token: ${TELEGRAM_BOT_TOKEN:}
+    bot-username: ${TELEGRAM_BOT_USERNAME:LumenEBankBot}
+    api-base-url: ${TELEGRAM_API_BASE_URL:https://api.telegram.org}
+    poll-interval-ms: 2500
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+logging:
+  level:
+    com.lumenbank.bot: INFO
